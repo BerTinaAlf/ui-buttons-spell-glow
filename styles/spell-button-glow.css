@@ -816,6 +816,184 @@ textarea,
   transform: none !important;
 }
 
+/* 0.2.31 - bring back the dnd5e v14 compendium browser left tab rail in the spell-glass style. */
+.dnd5e2.compendium-browser.vertical-tabs,
+.window-app.dnd5e2.compendium-browser.vertical-tabs,
+.application.dnd5e2.compendium-browser.vertical-tabs {
+  overflow: visible !important;
+  overflow-clip-margin: 3rem !important;
+}
+
+.dnd5e2.compendium-browser.vertical-tabs:not(.minimized) .window-content,
+.window-app.dnd5e2.compendium-browser.vertical-tabs:not(.minimized) .window-content,
+.application.dnd5e2.compendium-browser.vertical-tabs:not(.minimized) .window-content {
+  grid-template-rows: minmax(0, 1fr) 2.75rem !important;
+  min-height: 0 !important;
+  overflow: visible !important;
+}
+
+.dnd5e2.compendium-browser.vertical-tabs:not(.minimized) .window-content:has(> .footer:empty),
+.window-app.dnd5e2.compendium-browser.vertical-tabs:not(.minimized) .window-content:has(> .footer:empty),
+.application.dnd5e2.compendium-browser.vertical-tabs:not(.minimized) .window-content:has(> .footer:empty) {
+  grid-template-rows: minmax(0, 1fr) 0 !important;
+}
+
+.dnd5e2.compendium-browser.vertical-tabs:not(.minimized) .window-content > :is(.sidebar, .results),
+.window-app.dnd5e2.compendium-browser.vertical-tabs:not(.minimized) .window-content > :is(.sidebar, .results),
+.application.dnd5e2.compendium-browser.vertical-tabs:not(.minimized) .window-content > :is(.sidebar, .results) {
+  min-height: 0 !important;
+  max-height: 100% !important;
+  overflow-x: hidden !important;
+}
+
+.dnd5e2.compendium-browser.vertical-tabs:not(.minimized) .window-content > .sidebar,
+.window-app.dnd5e2.compendium-browser.vertical-tabs:not(.minimized) .window-content > .sidebar,
+.application.dnd5e2.compendium-browser.vertical-tabs:not(.minimized) .window-content > .sidebar,
+.dnd5e2.compendium-browser.vertical-tabs:not(.minimized) .window-content > .results,
+.window-app.dnd5e2.compendium-browser.vertical-tabs:not(.minimized) .window-content > .results,
+.application.dnd5e2.compendium-browser.vertical-tabs:not(.minimized) .window-content > .results {
+  overflow-y: auto !important;
+}
+
+.dnd5e2.compendium-browser.vertical-tabs:not(.minimized) .results > .inventory-element,
+.window-app.dnd5e2.compendium-browser.vertical-tabs:not(.minimized) .results > .inventory-element,
+.application.dnd5e2.compendium-browser.vertical-tabs:not(.minimized) .results > .inventory-element,
+.dnd5e2.compendium-browser.vertical-tabs:not(.minimized) .results .browser-results,
+.window-app.dnd5e2.compendium-browser.vertical-tabs:not(.minimized) .results .browser-results,
+.application.dnd5e2.compendium-browser.vertical-tabs:not(.minimized) .results .browser-results {
+  min-height: 0 !important;
+  overflow: visible !important;
+}
+
+.dnd5e2.compendium-browser.vertical-tabs nav.tabs.tabs-left,
+.window-app.dnd5e2.compendium-browser.vertical-tabs nav.tabs.tabs-left,
+.application.dnd5e2.compendium-browser.vertical-tabs nav.tabs.tabs-left {
+  top: 4rem !important;
+  right: 100% !important;
+  left: auto !important;
+  z-index: 6 !important;
+  width: 2.55rem !important;
+  gap: 0.42rem !important;
+  padding: 0.48rem 0.18rem !important;
+  border: 1px solid rgba(98, 214, 255, 0.3) !important;
+  border-right: 0 !important;
+  border-radius: 10px 0 0 10px !important;
+  background:
+    linear-gradient(180deg, rgba(7, 12, 26, 0.76), rgba(17, 26, 48, 0.58) 44%, rgba(7, 12, 28, 0.72)),
+    radial-gradient(circle at 50% 10%, rgba(98, 214, 255, 0.2), transparent 30%),
+    radial-gradient(circle at 50% 88%, rgba(177, 96, 255, 0.14), transparent 34%) !important;
+  box-shadow:
+    inset -1px 0 0 rgba(98, 214, 255, 0.18),
+    inset 0 1px 0 rgba(238, 246, 255, 0.08),
+    0 0 12px rgba(5, 8, 18, 0.46),
+    0 0 16px rgba(98, 214, 255, 0.14) !important;
+  backdrop-filter: blur(8px) saturate(1.18);
+  -webkit-backdrop-filter: blur(8px) saturate(1.18);
+  contain: none !important;
+  overflow: visible !important;
+}
+
+.dnd5e2.compendium-browser.vertical-tabs nav.tabs.tabs-left > .item,
+.window-app.dnd5e2.compendium-browser.vertical-tabs nav.tabs.tabs-left > .item,
+.application.dnd5e2.compendium-browser.vertical-tabs nav.tabs.tabs-left > .item {
+  position: relative !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex: 0 0 2.08rem !important;
+  width: 2.18rem !important;
+  height: 2.08rem !important;
+  min-width: 2.18rem !important;
+  min-height: 2.08rem !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: rgba(232, 241, 255, 0.9) !important;
+  --icon-fill: rgba(232, 241, 255, 0.9);
+  filter:
+    drop-shadow(0 1px 2px rgba(2, 4, 12, 0.92))
+    drop-shadow(0 0 4px rgba(98, 214, 255, 0.24));
+}
+
+.dnd5e2.compendium-browser.vertical-tabs nav.tabs.tabs-left > .item > :is(i, dnd5e-icon, svg),
+.window-app.dnd5e2.compendium-browser.vertical-tabs nav.tabs.tabs-left > .item > :is(i, dnd5e-icon, svg),
+.application.dnd5e2.compendium-browser.vertical-tabs nav.tabs.tabs-left > .item > :is(i, dnd5e-icon, svg) {
+  position: relative;
+  z-index: 2;
+  margin: 0 !important;
+  font-size: var(--font-size-20, 1.25rem) !important;
+}
+
+.dnd5e2.compendium-browser.vertical-tabs nav.tabs.tabs-left > .item dnd5e-icon,
+.window-app.dnd5e2.compendium-browser.vertical-tabs nav.tabs.tabs-left > .item dnd5e-icon,
+.application.dnd5e2.compendium-browser.vertical-tabs nav.tabs.tabs-left > .item dnd5e-icon {
+  width: 1.45rem !important;
+  height: 1.45rem !important;
+}
+
+.dnd5e2.compendium-browser.vertical-tabs nav.tabs.tabs-left > .item::after,
+.window-app.dnd5e2.compendium-browser.vertical-tabs nav.tabs.tabs-left > .item::after,
+.application.dnd5e2.compendium-browser.vertical-tabs nav.tabs.tabs-left > .item::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  right: auto;
+  top: auto;
+  bottom: 0.13rem;
+  z-index: 1;
+  width: 1.78rem;
+  height: 0.46rem;
+  border: 0 !important;
+  border-radius: 999px;
+  opacity: 0.72;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 50% 45%, rgba(210, 235, 255, 0.34), transparent 58%),
+    linear-gradient(90deg, transparent, rgba(98, 214, 255, 0.22) 18%, rgba(126, 103, 190, 0.28) 52%, rgba(98, 214, 255, 0.18) 82%, transparent) !important;
+  box-shadow:
+    0 0 7px rgba(98, 214, 255, 0.2),
+    0 2px 5px rgba(2, 4, 12, 0.48) !important;
+  transform: translateX(-50%) !important;
+  filter: blur(0.1px);
+}
+
+.dnd5e2.compendium-browser.vertical-tabs nav.tabs.tabs-left > .item:hover,
+.dnd5e2.compendium-browser.vertical-tabs nav.tabs.tabs-left > .item.active,
+.window-app.dnd5e2.compendium-browser.vertical-tabs nav.tabs.tabs-left > .item:hover,
+.window-app.dnd5e2.compendium-browser.vertical-tabs nav.tabs.tabs-left > .item.active,
+.application.dnd5e2.compendium-browser.vertical-tabs nav.tabs.tabs-left > .item:hover,
+.application.dnd5e2.compendium-browser.vertical-tabs nav.tabs.tabs-left > .item.active {
+  color: #ffffff !important;
+  --icon-fill: #ffffff;
+  background: transparent !important;
+  box-shadow: none !important;
+  filter:
+    drop-shadow(0 1px 2px rgba(2, 4, 12, 0.92))
+    drop-shadow(0 0 6px rgba(98, 214, 255, 0.68))
+    drop-shadow(0 0 11px rgba(177, 96, 255, 0.28));
+}
+
+.dnd5e2.compendium-browser.vertical-tabs nav.tabs.tabs-left > .item:hover::after,
+.dnd5e2.compendium-browser.vertical-tabs nav.tabs.tabs-left > .item.active::after,
+.window-app.dnd5e2.compendium-browser.vertical-tabs nav.tabs.tabs-left > .item:hover::after,
+.window-app.dnd5e2.compendium-browser.vertical-tabs nav.tabs.tabs-left > .item.active::after,
+.application.dnd5e2.compendium-browser.vertical-tabs nav.tabs.tabs-left > .item:hover::after,
+.application.dnd5e2.compendium-browser.vertical-tabs nav.tabs.tabs-left > .item.active::after {
+  width: 1.96rem;
+  height: 0.52rem;
+  opacity: 1;
+  background:
+    radial-gradient(ellipse at 50% 45%, rgba(238, 248, 255, 0.5), transparent 62%),
+    linear-gradient(90deg, transparent, rgba(98, 214, 255, 0.42) 18%, rgba(177, 96, 255, 0.34) 52%, rgba(98, 214, 255, 0.32) 82%, transparent) !important;
+  box-shadow:
+    0 0 9px rgba(98, 214, 255, 0.42),
+    0 0 13px rgba(177, 96, 255, 0.22),
+    0 2px 5px rgba(2, 4, 12, 0.48) !important;
+}
+
 #notifications .notification,
 .notification,
 #players,
