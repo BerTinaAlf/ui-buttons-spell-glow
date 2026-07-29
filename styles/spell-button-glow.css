@@ -6684,6 +6684,83 @@ button:not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.a
   margin-block-start: 0 !important;
 }
 
+/* 0.2.31 - keep Item Piles merchant rows readable inside the spell-glass theme. */
+:root {
+  --item-piles-even-color: rgba(39, 43, 64, 0.68);
+  --item-piles-odd-color: rgba(15, 17, 32, 0.54);
+  --item-piles-minor-inactive: rgba(74, 82, 114, 0.62);
+  --item-piles-border-light-primary: rgba(184, 210, 255, 0.18);
+  --item-piles-border-dark-primary: rgba(7, 10, 22, 0.72);
+  --item-piles-app-background: rgba(18, 20, 34, 0.66);
+  --item-piles-app-color: #f2efff;
+  --item-piles-input-text-color: #f2efff;
+  --item-piles-input-placeholder-color: rgba(238, 246, 255, 0.62);
+  --item-piles-input-background: rgba(6, 8, 18, 0.32);
+  --item-piles-button-background-color: rgba(27, 31, 52, 0.58);
+}
+
+:is(.item-piles-app, .item-piles-item-app, .item-piles-trading-sheet, .item-pile-vault) {
+  color: #f2efff !important;
+}
+
+:is(.item-piles-even-color, .item-piles-odd-color, .item-piles-sortable-list-entry, .item-piles-item-row):nth-child(even) {
+  background-color: rgba(43, 47, 70, 0.72) !important;
+  background-image:
+    linear-gradient(90deg, rgba(98, 214, 255, 0.055), rgba(177, 96, 255, 0.04), transparent 76%) !important;
+}
+
+:is(.item-piles-even-color, .item-piles-odd-color, .item-piles-sortable-list-entry, .item-piles-item-row):nth-child(odd) {
+  background-color: rgba(16, 18, 34, 0.66) !important;
+  background-image:
+    linear-gradient(90deg, rgba(238, 246, 255, 0.025), rgba(177, 96, 255, 0.03), transparent 72%) !important;
+}
+
+.item-piles-even-color[class*="svelte-ip-"]:nth-child(even),
+.item-piles-even-color[class*="svelte-ip-"]:nth-child(odd) {
+  background-color: rgba(36, 40, 62, 0.74) !important;
+  background-image:
+    linear-gradient(90deg, rgba(98, 214, 255, 0.055), rgba(177, 96, 255, 0.04), transparent 76%) !important;
+}
+
+:is(.item-piles-item-row, .item-piles-sortable-list-columns, .item-piles-sortable-list-entry, .item-piles-items-list, .price-list) :is(a, button, div, i, label, p, small, span) {
+  color: #f5f1ff !important;
+  -webkit-text-fill-color: currentColor !important;
+  text-shadow:
+    0 0 4px rgba(5, 7, 16, 0.82),
+    0 0 6px rgba(98, 214, 255, 0.18) !important;
+}
+
+:is(.item-piles-item-row, .item-piles-sortable-list-columns, .item-piles-sortable-list-entry) {
+  border-color: rgba(184, 210, 255, 0.12) !important;
+}
+
+.item-piles-item-row .item-piles-disabled,
+.item-piles-disabled {
+  background-color: rgba(66, 72, 104, 0.72) !important;
+  color: rgba(238, 246, 255, 0.72) !important;
+}
+
+.item-piles-img-container {
+  border-color: rgba(184, 210, 255, 0.34) !important;
+  background:
+    linear-gradient(180deg, rgba(238, 246, 255, 0.08), rgba(8, 10, 22, 0.32)) !important;
+}
+
+.item-piles-item-sublist,
+.price-list {
+  background-color: rgba(13, 15, 29, 0.76) !important;
+  border-color: rgba(184, 210, 255, 0.16) !important;
+}
+
+.price-list .price-group.selected,
+.price-list .price-group:hover,
+.item-piles-trading-sheet .item-piles-quantity-text,
+.item-piles-trading-sheet .item-piles-quantity-text:hover {
+  background-color: rgba(48, 54, 82, 0.78) !important;
+  border-color: rgba(184, 210, 255, 0.2) !important;
+  color: #f5f1ff !important;
+}
+
 /* 0.1.121 - keep spellcasting metrics on one line. */
 .dnd5e2.sheet.actor.character .tab[data-tab="spells"] .top .card.spellcasting,
 .window-app.dnd5e2.sheet.actor.character .tab[data-tab="spells"] .top .card.spellcasting,
