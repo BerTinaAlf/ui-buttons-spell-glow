@@ -6699,6 +6699,14 @@ button:not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.a
   --item-piles-button-background-color: rgba(27, 31, 52, 0.58);
 }
 
+body.game,
+body.game :is(.item-piles-app, .item-piles-item-app, .item-piles-trading-sheet, .item-pile-vault) {
+  --item-piles-even-color: rgba(31, 35, 58, 0.92);
+  --item-piles-odd-color: rgba(18, 20, 36, 0.82);
+  --item-piles-minor-inactive: rgba(62, 68, 98, 0.86);
+  --item-piles-app-color: #ffffff;
+}
+
 :is(.item-piles-app, .item-piles-item-app, .item-piles-trading-sheet, .item-pile-vault) {
   color: #f2efff !important;
 }
@@ -6720,6 +6728,44 @@ button:not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.a
   background-color: rgba(36, 40, 62, 0.74) !important;
   background-image:
     linear-gradient(90deg, rgba(98, 214, 255, 0.055), rgba(177, 96, 255, 0.04), transparent 76%) !important;
+}
+
+body.game .item-piles-even-color.item-piles-even-color[class*="svelte-ip-"]:nth-child(even),
+body.game .item-piles-even-color.item-piles-even-color[class*="svelte-ip-"]:nth-child(odd),
+body.game .item-piles-odd-color.item-piles-odd-color[class*="svelte-ip-"]:nth-child(even),
+body.game .item-piles-odd-color.item-piles-odd-color[class*="svelte-ip-"]:nth-child(odd),
+body.game .item-piles-item-row.item-piles-item-row[class*="svelte-ip-"]:nth-child(even),
+body.game .item-piles-item-row.item-piles-item-row[class*="svelte-ip-"]:nth-child(odd),
+body.game .item-piles-sortable-list-entry.item-piles-sortable-list-entry[class*="svelte-ip-"]:nth-child(even),
+body.game .item-piles-sortable-list-entry.item-piles-sortable-list-entry[class*="svelte-ip-"]:nth-child(odd) {
+  background-color: rgba(25, 29, 49, 0.94) !important;
+  background-image:
+    linear-gradient(90deg, rgba(98, 214, 255, 0.075), rgba(177, 96, 255, 0.06), rgba(20, 22, 38, 0.1)) !important;
+  color: #ffffff !important;
+}
+
+body.game .item-piles-even-color.item-piles-even-color:nth-child(even),
+body.game .item-piles-even-color.item-piles-even-color:nth-child(odd),
+body.game .item-piles-odd-color.item-piles-odd-color:nth-child(even),
+body.game .item-piles-odd-color.item-piles-odd-color:nth-child(odd),
+body.game .item-piles-item-row.item-piles-item-row:nth-child(even),
+body.game .item-piles-item-row.item-piles-item-row:nth-child(odd),
+body.game .item-piles-sortable-list-entry.item-piles-sortable-list-entry:nth-child(even),
+body.game .item-piles-sortable-list-entry.item-piles-sortable-list-entry:nth-child(odd) {
+  background-color: rgba(25, 29, 49, 0.94) !important;
+  background-image:
+    linear-gradient(90deg, rgba(98, 214, 255, 0.075), rgba(177, 96, 255, 0.06), rgba(20, 22, 38, 0.1)) !important;
+  color: #ffffff !important;
+}
+
+body.game :is(.item-piles-app, .item-piles-item-app, .item-piles-trading-sheet, .item-pile-vault) :is(
+  .item-piles-even-color,
+  .item-piles-odd-color,
+  .item-piles-item-row,
+  .item-piles-sortable-list-entry
+) {
+  background-color: rgba(25, 29, 49, 0.94) !important;
+  color: #ffffff !important;
 }
 
 :is(.item-piles-item-row, .item-piles-sortable-list-columns, .item-piles-sortable-list-entry, .item-piles-items-list, .price-list) :is(a, button, div, i, label, p, small, span) {
