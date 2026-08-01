@@ -2301,6 +2301,79 @@ button:not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.a
   -webkit-backdrop-filter: none !important;
 }
 
+/* 0.2.23 - keep long biography text inside the character content column. */
+:is(.dnd5e2.sheet.actor.character, .window-app.dnd5e2.sheet.actor.character, .application.dnd5e2.sheet.actor.character) .tab[data-tab="biography"] {
+  min-width: 0 !important;
+  min-inline-size: 0 !important;
+  max-width: 100% !important;
+  max-inline-size: 100% !important;
+  box-sizing: border-box !important;
+  overflow-x: hidden !important;
+}
+
+:is(.dnd5e2.sheet.actor.character, .window-app.dnd5e2.sheet.actor.character, .application.dnd5e2.sheet.actor.character) .tab[data-tab="biography"] > :is(.middle, .bottom) {
+  min-width: 0 !important;
+  min-inline-size: 0 !important;
+  max-width: 100% !important;
+  max-inline-size: 100% !important;
+  box-sizing: border-box !important;
+}
+
+:is(.dnd5e2.sheet.actor.character, .window-app.dnd5e2.sheet.actor.character, .application.dnd5e2.sheet.actor.character).vertical-tabs .tab[data-tab="biography"] {
+  padding-inline-end: 1.5rem !important;
+}
+
+:is(.dnd5e2.sheet.actor.character, .window-app.dnd5e2.sheet.actor.character, .application.dnd5e2.sheet.actor.character) .tab[data-tab="biography"] > .bottom :is(
+  prose-mirror,
+  .editor,
+  .editor-container,
+  .editor-content,
+  .ProseMirror
+) {
+  width: 100% !important;
+  inline-size: 100% !important;
+  min-width: 0 !important;
+  min-inline-size: 0 !important;
+  max-width: 100% !important;
+  max-inline-size: 100% !important;
+  box-sizing: border-box !important;
+}
+
+:is(.dnd5e2.sheet.actor.character, .window-app.dnd5e2.sheet.actor.character, .application.dnd5e2.sheet.actor.character) .tab[data-tab="biography"] > .bottom :is(
+  p,
+  .editor-content,
+  .ProseMirror
+) {
+  min-width: 0 !important;
+  min-inline-size: 0 !important;
+  max-width: 100% !important;
+  max-inline-size: 100% !important;
+  box-sizing: border-box !important;
+  overflow-x: hidden !important;
+  text-overflow: clip !important;
+  overflow-wrap: anywhere !important;
+  word-break: break-word !important;
+  white-space: normal !important;
+  hyphens: auto !important;
+}
+
+:is(.dnd5e2.sheet.actor.character, .window-app.dnd5e2.sheet.actor.character, .application.dnd5e2.sheet.actor.character) .tab[data-tab="biography"] > .bottom :is(
+  .editor-content,
+  .ProseMirror
+) > * {
+  min-width: 0 !important;
+  min-inline-size: 0 !important;
+  max-width: 100% !important;
+  max-inline-size: 100% !important;
+  box-sizing: border-box !important;
+  overflow-x: hidden !important;
+  text-overflow: clip !important;
+  overflow-wrap: anywhere !important;
+  word-break: break-word !important;
+  white-space: normal !important;
+  hyphens: auto !important;
+}
+
 .dnd5e2.sheet.actor.character .ability-scores,
 .window-app.dnd5e2.sheet.actor.character .ability-scores {
   background: transparent !important;
