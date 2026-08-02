@@ -19,10 +19,9 @@
   --spell-glass-highlight: rgba(238, 246, 255, 0.11);
 }
 
-body,
-input,
-select,
-textarea,
+input:not(:is(#ib-hud-layer input, #ib-action-root input, #ib-sub-menu-container input, .sah-portrait-gallery input, .sah-portrait-picker input)),
+select:not(:is(#ib-hud-layer select, #ib-action-root select, #ib-sub-menu-container select, .sah-portrait-gallery select, .sah-portrait-picker select)),
+textarea:not(:is(#ib-hud-layer textarea, #ib-action-root textarea, #ib-sub-menu-container textarea, .sah-portrait-gallery textarea, .sah-portrait-picker textarea)),
 .app,
 .application,
 .window-app,
@@ -1213,7 +1212,7 @@ textarea,
     inset 0 1px 0 rgba(238, 246, 255, 0.18) !important;
 }
 
-button:not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.actor button:is(.inspiration, .death-save, .pip)):not(.radio-button),
+button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-container button, .sah-portrait-gallery button, .sah-portrait-picker button)):not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.actor button:is(.inspiration, .death-save, .pip)):not(.radio-button),
 .button,
 .control-tool,
 .scene-control,
@@ -1244,7 +1243,7 @@ button:not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.a
     transform 160ms ease;
 }
 
-button:not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.actor button:is(.inspiration, .death-save, .pip)):not(.radio-button) > *,
+button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-container button, .sah-portrait-gallery button, .sah-portrait-picker button)):not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.actor button:is(.inspiration, .death-save, .pip)):not(.radio-button) > *,
 .button > *,
 .control-tool > *,
 .scene-control > *,
@@ -1267,7 +1266,7 @@ button:not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.a
   z-index: 2 !important;
 }
 
-button:not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.actor button:is(.inspiration, .death-save, .pip)):not(.radio-button)::after,
+button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-container button, .sah-portrait-gallery button, .sah-portrait-picker button)):not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.actor button:is(.inspiration, .death-save, .pip)):not(.radio-button)::after,
 .button::after,
 .control-tool::after,
 .scene-control::after,
@@ -1307,8 +1306,8 @@ button:not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.a
   transform-origin: center;
 }
 
-button:not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.actor button:is(.inspiration, .death-save, .pip)):not(.radio-button):hover,
-button:not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.actor button:is(.inspiration, .death-save, .pip)):not(.radio-button):focus-visible,
+button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-container button, .sah-portrait-gallery button, .sah-portrait-picker button)):not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.actor button:is(.inspiration, .death-save, .pip)):not(.radio-button):hover,
+button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-container button, .sah-portrait-gallery button, .sah-portrait-picker button)):not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.actor button:is(.inspiration, .death-save, .pip)):not(.radio-button):focus-visible,
 .button:hover,
 .button:focus-visible,
 .control-tool:hover,
@@ -1348,8 +1347,8 @@ button:not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.a
   transform: translateY(-1px);
 }
 
-button:not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.actor button:is(.inspiration, .death-save, .pip)):not(.radio-button):hover::after,
-button:not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.actor button:is(.inspiration, .death-save, .pip)):not(.radio-button):focus-visible::after,
+button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-container button, .sah-portrait-gallery button, .sah-portrait-picker button)):not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.actor button:is(.inspiration, .death-save, .pip)):not(.radio-button):hover::after,
+button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-container button, .sah-portrait-gallery button, .sah-portrait-picker button)):not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.actor button:is(.inspiration, .death-save, .pip)):not(.radio-button):focus-visible::after,
 .button:hover::after,
 .button:focus-visible::after,
 .control-tool:hover::after,
@@ -1381,7 +1380,7 @@ button:not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.a
     transform 240ms ease;
 }
 
-button:not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.actor button:is(.inspiration, .death-save, .pip)):not(.radio-button):active,
+button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-container button, .sah-portrait-gallery button, .sah-portrait-picker button)):not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.actor button:is(.inspiration, .death-save, .pip)):not(.radio-button):active,
 .button:active,
 .control-tool:active,
 .scene-control:active,
@@ -1398,7 +1397,7 @@ button:not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.a
   transform: translateY(0) scale(0.98);
 }
 
-button:not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.actor button:is(.inspiration, .death-save, .pip)):not(.radio-button).spell-casting,
+button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-container button, .sah-portrait-gallery button, .sah-portrait-picker button)):not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.actor button:is(.inspiration, .death-save, .pip)):not(.radio-button).spell-casting,
 .button.spell-casting,
 .control-tool.spell-casting,
 .scene-control.spell-casting,
@@ -1477,10 +1476,10 @@ button:not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.a
 .playlist-control.selected,
 .playlist-control[aria-pressed="true"],
 .playlist-control[aria-selected="true"],
-button:not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.actor button:is(.inspiration, .death-save, .pip)):not(.radio-button).active,
-button:not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.actor button:is(.inspiration, .death-save, .pip)):not(.radio-button).selected,
-button:not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.actor button:is(.inspiration, .death-save, .pip)):not(.radio-button)[aria-pressed="true"],
-button:not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.actor button:is(.inspiration, .death-save, .pip)):not(.radio-button)[aria-selected="true"],
+button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-container button, .sah-portrait-gallery button, .sah-portrait-picker button)):not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.actor button:is(.inspiration, .death-save, .pip)):not(.radio-button).active,
+button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-container button, .sah-portrait-gallery button, .sah-portrait-picker button)):not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.actor button:is(.inspiration, .death-save, .pip)):not(.radio-button).selected,
+button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-container button, .sah-portrait-gallery button, .sah-portrait-picker button)):not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.actor button:is(.inspiration, .death-save, .pip)):not(.radio-button)[aria-pressed="true"],
+button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-container button, .sah-portrait-gallery button, .sah-portrait-picker button)):not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.actor button:is(.inspiration, .death-save, .pip)):not(.radio-button)[aria-selected="true"],
 .button.active,
 .button.selected,
 .button[aria-pressed="true"],
@@ -1519,10 +1518,10 @@ button:not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.a
 .playlist-control.selected::after,
 .playlist-control[aria-pressed="true"]::after,
 .playlist-control[aria-selected="true"]::after,
-button:not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.actor button:is(.inspiration, .death-save, .pip)):not(.radio-button).active::after,
-button:not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.actor button:is(.inspiration, .death-save, .pip)):not(.radio-button).selected::after,
-button:not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.actor button:is(.inspiration, .death-save, .pip)):not(.radio-button)[aria-pressed="true"]::after,
-button:not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.actor button:is(.inspiration, .death-save, .pip)):not(.radio-button)[aria-selected="true"]::after,
+button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-container button, .sah-portrait-gallery button, .sah-portrait-picker button)):not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.actor button:is(.inspiration, .death-save, .pip)):not(.radio-button).active::after,
+button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-container button, .sah-portrait-gallery button, .sah-portrait-picker button)):not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.actor button:is(.inspiration, .death-save, .pip)):not(.radio-button).selected::after,
+button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-container button, .sah-portrait-gallery button, .sah-portrait-picker button)):not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.actor button:is(.inspiration, .death-save, .pip)):not(.radio-button)[aria-pressed="true"]::after,
+button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-container button, .sah-portrait-gallery button, .sah-portrait-picker button)):not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.actor button:is(.inspiration, .death-save, .pip)):not(.radio-button)[aria-selected="true"]::after,
 .button.active::after,
 .button.selected::after,
 .button[aria-pressed="true"]::after,
