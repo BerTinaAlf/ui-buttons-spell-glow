@@ -7301,3 +7301,74 @@ body.game :is(.item-piles-app, .item-piles-item-app, .item-piles-trading-sheet, 
     opacity: 0.26;
   }
 }
+
+/* 0.2.37 - keep Foundry v14's full-screen ProseMirror menu transparent. */
+dialog.application.menu-dialog.prosemirror {
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+dialog.application.menu-dialog.prosemirror::backdrop {
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* 0.2.37 - keep the v14 font-color controls on their native form skin. */
+dialog.application.menu-dialog.prosemirror:has(color-picker) color-picker {
+  background: var(--input-background-color) !important;
+  border: 1px solid var(--input-border-color) !important;
+  box-shadow: var(--input-box-shadow) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+dialog.application.menu-dialog.prosemirror:has(color-picker) color-picker > input[type="text"] {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: var(--input-text-color) !important;
+  -webkit-text-fill-color: var(--input-text-color) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+dialog.application.menu-dialog.prosemirror:has(color-picker) color-picker > input[type="color"] {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+dialog.application.menu-dialog.prosemirror:has(color-picker) :is(button, .button) {
+  border: 1px solid var(--button-border-color) !important;
+  background: var(--button-background-color) !important;
+  background-color: var(--button-background-color) !important;
+  background-image: none !important;
+  color: var(--button-text-color) !important;
+  box-shadow: none !important;
+  filter: none !important;
+  text-shadow: none !important;
+  transform: none !important;
+}
+
+dialog.application.menu-dialog.prosemirror:has(color-picker) :is(button, .button):is(:hover, :focus-visible) {
+  border-color: var(--button-hover-border-color) !important;
+  background: var(--button-hover-background-color) !important;
+  background-color: var(--button-hover-background-color) !important;
+  color: var(--button-hover-text-color) !important;
+  box-shadow: none !important;
+  filter: none !important;
+  text-shadow: none !important;
+  transform: none !important;
+}
+
+dialog.application.menu-dialog.prosemirror:has(color-picker) :is(button, .button)::before,
+dialog.application.menu-dialog.prosemirror:has(color-picker) :is(button, .button)::after {
+  content: none !important;
+  display: none !important;
+}
