@@ -711,6 +711,11 @@ textarea:not(:is(#ib-hud-layer textarea, #ib-action-root textarea, #ib-sub-menu-
   margin-left: 0 !important;
 }
 
+/* Keep Foundry's jump button anchored above the chat form. */
+.chat-sidebar .jump-to-bottom {
+  position: absolute !important;
+}
+
 #sidebar-content #chat .chat-scroll,
 #chat-notifications .overflow,
 .chat-sidebar .chat-scroll {
@@ -1280,7 +1285,8 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
 #controls .control-tool::after,
 #controls .scene-control::after {
   position: absolute;
-  inset: 50%;
+  /* Anchor the orb consistently in horizontal and vertical writing modes. */
+  inset: 50% auto auto 50%;
   width: 2.35em;
   height: 2.35em;
   z-index: 0;
