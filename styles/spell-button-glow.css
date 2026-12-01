@@ -5139,6 +5139,24 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
   font-size: 1.12rem !important;
 }
 
+/* Give effect actions their own space beside the source column. */
+.dnd5e2.sheet.actor .effects-list .item-row > .effect-controls {
+  flex-shrink: 0;
+  min-width: max-content;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding-inline: 0.5rem;
+}
+
+.dnd5e2.sheet.actor .effects-list .item-row > .effect-controls > .effect-control {
+  position: relative;
+  inset: auto;
+}
+
+.dnd5e2.sheet.actor .effects-list .item-row > .effect-detail .effect-source {
+  overflow-wrap: anywhere;
+}
+
 /* 0.2.19 - keep character and NPC inventory/spell row controls in the native dnd5e positions. */
 .dnd5e2.sheet.actor:is(.character, .npc) .inventory-element .items-section .items-header .item-controls,
 .dnd5e2.sheet.actor:is(.character, .npc) .inventory-element .items-section .item .item-controls,
