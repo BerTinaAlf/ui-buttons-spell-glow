@@ -12,6 +12,7 @@ const SPELL_BUTTON_SELECTOR = [
 ].join(",");
 
 const MODULE_ID = "ui-buttons-spell-glow";
+const NATIVE_CHARACTER_SHEET_SELECTOR = ".spell-glow-character-sheets .dnd5e2.sheet.actor.character:not(.spell-glow-character-sheet)";
 const PLAYER_SIDEBAR_TABS_SETTING = "playerSidebarTabs";
 const HIDDEN_PLAYER_SIDEBAR_TAB_CLASS = "ui-buttons-spell-glow-hidden-player-sidebar-tab";
 const HIDDEN_PLAYER_SIDEBAR_PANEL_CLASS = "ui-buttons-spell-glow-hidden-player-sidebar-panel";
@@ -281,6 +282,24 @@ Hooks.once("init", () => {
   });
 });
 
+Hooks.once("setup", () => {
+  if (game.system.id !== "dnd5e") return;
+
+  const CharacterSheet = game.dnd5e?.applications?.actor?.CharacterActorSheet;
+  if (!CharacterSheet) return;
+
+  class SpellCharacterSheet extends CharacterSheet {
+    static DEFAULT_OPTIONS = { classes: ["spell-glow-character-sheet"] };
+  }
+
+  foundry.applications.apps.DocumentSheetConfig.registerSheet(Actor, MODULE_ID, SpellCharacterSheet, {
+    types: ["character"],
+    label: "法术角色卡",
+    makeDefault: true
+  });
+  document.documentElement.classList.add("spell-glow-character-sheets");
+});
+
 Hooks.once("ready", applyPlayerSidebarTabVisibility);
 Hooks.on("renderSidebar", applyPlayerSidebarTabVisibility);
 Hooks.on("collapseSidebar", applyPlayerSidebarTabVisibility);
@@ -325,7 +344,7 @@ document.addEventListener(
   (event) => {
     const button = event.target.closest(SPELL_BUTTON_SELECTOR);
 
-    if (!button) return;
+    if (!button || button.closest(NATIVE_CHARACTER_SHEET_SELECTOR)) return;
 
     button.classList.remove("spell-casting");
     void button.offsetWidth;

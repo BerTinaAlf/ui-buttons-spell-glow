@@ -6,7 +6,10 @@
   font-display: swap;
 }
 
-:root {
+/* Standard D&D 5e character sheets opt out of the module's visual styles. */
+@scope (:root) to (:scope.spell-glow-character-sheets .dnd5e2.sheet.actor.character:not(.spell-glow-character-sheet)) {
+
+:scope {
   --spell-glow-cyan: rgba(98, 214, 255, 0.92);
   --spell-glow-blue: rgba(78, 130, 255, 0.65);
   --spell-glow-violet: rgba(177, 96, 255, 0.72);
@@ -6832,7 +6835,7 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
 }
 
 /* 0.2.31 - keep Item Piles merchant rows readable inside the spell-glass theme. */
-:root {
+:scope {
   --item-piles-even-color: rgba(39, 43, 64, 0.68);
   --item-piles-odd-color: rgba(15, 17, 32, 0.54);
   --item-piles-minor-inactive: rgba(74, 82, 114, 0.62);
@@ -7583,4 +7586,6 @@ dialog.application.menu-dialog.prosemirror:has(color-picker) :is(button, .button
       border-bottom-right-radius: inherit;
     }
   }
+}
+
 }
