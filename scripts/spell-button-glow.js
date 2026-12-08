@@ -289,6 +289,20 @@ Hooks.on("updateSetting", (setting) => {
   if (key === `${MODULE_ID}.${PLAYER_SIDEBAR_TABS_SETTING}`) applyPlayerSidebarTabVisibility();
 });
 
+Hooks.on("renderActorSheetV2", (_sheet, html) => {
+  if (!html.matches(".dnd5e2.sheet.actor")) return;
+
+  // The D&D 5e 6.1.1 template uses the wrong context for the icon but sets the button state correctly.
+  for (const button of html.querySelectorAll('.effect-controls > .effect-control[data-action="toggle"]')) {
+    const icon = button.querySelector(":scope > i:is(.fa-toggle-on, .fa-toggle-off)");
+    if (!icon) continue;
+
+    const enabled = button.classList.contains("active");
+    icon.classList.toggle("fa-toggle-on", enabled);
+    icon.classList.toggle("fa-toggle-off", !enabled);
+  }
+});
+
 function createSpellMistBurst(button) {
   const rect = button.getBoundingClientRect();
   if (!rect.width || !rect.height) return;
