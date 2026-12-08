@@ -2302,6 +2302,11 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
   -webkit-backdrop-filter: none !important;
 }
 
+.dnd5e2.sheet.item .item-descriptions > .description.card,
+.dnd5e2.sheet.item .tab.description.editing {
+  background-color: rgba(24, 26, 36, 0.88) !important;
+}
+
 /* Use a rounded border for list groups and item descriptions. */
 .dnd5e2.sheet.item .item-descriptions > .description.card,
 .dnd5e2.sheet.actor:is(.character, .npc) .items-section.card {
@@ -2380,6 +2385,12 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
 
 :is(.dnd5e2.sheet.actor.character, .window-app.dnd5e2.sheet.actor.character, .application.dnd5e2.sheet.actor.character).vertical-tabs .tab[data-tab="biography"] {
   padding-inline-end: 1.5rem !important;
+}
+
+.dnd5e2.sheet.actor.character .tab[data-tab="biography"] > .bottom > :is(.editor, prose-mirror) {
+  background-color: rgba(24, 26, 36, 0.88);
+  border-radius: 6px;
+  padding: 0.5rem 0.625rem;
 }
 
 :is(.dnd5e2.sheet.actor.character, .window-app.dnd5e2.sheet.actor.character, .application.dnd5e2.sheet.actor.character) .tab[data-tab="biography"] > .bottom :is(
@@ -7718,6 +7729,10 @@ dialog.application.menu-dialog.prosemirror:has(color-picker) :is(button, .button
 
 .dnd5e2.sheet.actor.character {
   --spell-card-tint: rgba(40, 42, 48, 0.75);
+}
+
+.sheet:is(.journal-entry, .journal-entry-page) {
+  --spell-card-tint: rgba(40, 42, 48, 0.88);
 }
 
 /* The glass frame replaces the native dnd5e border and shadow for vertical tabs. */
