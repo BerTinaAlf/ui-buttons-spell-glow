@@ -1,8 +1,10 @@
 // Radial refraction adapted from bilalgursen/liquid-glass (MIT).
 // https://github.com/bilalgursen/liquid-glass/tree/6dedc5d0e7f54b04740bf250d82dab23f9f0a72e/src/components/liquid-glass
 (() => {
+  const unstyledSheet = `:is(${UNSTYLED_SHEET_SELECTOR})`;
+  const styled = `:not(:where(${unstyledSheet}, ${unstyledSheet} *))`;
   const panelSelector = ":is(.app, .application, .window-app, .dialog, .sheet, .sidebar-popout)"
-    + ":not(.menu-dialog):not(:where(" + NATIVE_CHARACTER_SHEET_SELECTOR + ")):has(> .window-content),"
+    + `:not(.menu-dialog)${styled}:has(> .window-content),`
     + " #sidebar-content, #players, #navigation,"
     + " #scene-navigation .scene-navigation-menu .scene, #scene-navigation-expand";
   const svgNamespace = "http://www.w3.org/2000/svg";
@@ -18,8 +20,7 @@
   }
 
   function enableModeSwitch() {
-    const selector = ".dnd5e2.sheet:not(:where(" + NATIVE_CHARACTER_SHEET_SELECTOR + "))"
-      + " > .window-header > slide-toggle.mode-slider";
+    const selector = `.dnd5e2.sheet${styled} > .window-header > slide-toggle.mode-slider`;
     const progressProperty = "--spell-switch-progress";
     const stopWindowDrag = event => event.stopPropagation();
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -581,7 +582,7 @@
     }
 
     function refresh(panel, card) {
-      if (!panel.isConnected || panel.ownerDocument !== document) return;
+      if (!panel.isConnected || panel.ownerDocument !== document || panel.closest(unstyledSheet)) return;
       if (card.transitioning) {
         scheduleRefresh(panel, card);
         return;

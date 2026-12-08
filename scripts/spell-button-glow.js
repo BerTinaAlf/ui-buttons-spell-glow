@@ -12,7 +12,9 @@ const SPELL_BUTTON_SELECTOR = [
 ].join(",");
 
 const MODULE_ID = "ui-buttons-spell-glow";
-const NATIVE_CHARACTER_SHEET_SELECTOR = ".spell-glow-character-sheets .dnd5e2.sheet.actor.character:not(.spell-glow-character-sheet)";
+const UNSTYLED_SHEET_CLASS = "spell-glow-unstyled-sheet";
+const UNSTYLED_SHEET_SELECTOR = `.${UNSTYLED_SHEET_CLASS}, `
+  + ".spell-glow-character-sheets .sheet.actor.character:not(.spell-glow-character-sheet)";
 const PLAYER_SIDEBAR_TABS_SETTING = "playerSidebarTabs";
 const HIDDEN_PLAYER_SIDEBAR_TAB_CLASS = "ui-buttons-spell-glow-hidden-player-sidebar-tab";
 const HIDDEN_PLAYER_SIDEBAR_PANEL_CLASS = "ui-buttons-spell-glow-hidden-player-sidebar-panel";
@@ -285,19 +287,62 @@ Hooks.once("init", () => {
 Hooks.once("setup", () => {
   if (game.system.id !== "dnd5e") return;
 
-  const CharacterSheet = game.dnd5e?.applications?.actor?.CharacterActorSheet;
-  if (!CharacterSheet) return;
+  const { actor: actorApplications, item: itemApplications } = game.dnd5e?.applications ?? {};
+  const { CharacterActorSheet, NPCActorSheet } = actorApplications ?? {};
+  const { ItemSheet5e, ContainerSheet } = itemApplications ?? {};
+  if (!CharacterActorSheet || !NPCActorSheet || !ItemSheet5e || !ContainerSheet) return;
 
-  class SpellCharacterSheet extends CharacterSheet {
+  class SpellCharacterSheet extends CharacterActorSheet {
     static DEFAULT_OPTIONS = { classes: ["spell-glow-character-sheet"] };
   }
+  class SpellNPCSheet extends NPCActorSheet {}
+  class SpellItemSheet extends ItemSheet5e {}
+  class SpellContainerSheet extends ContainerSheet {}
 
-  foundry.applications.apps.DocumentSheetConfig.registerSheet(Actor, MODULE_ID, SpellCharacterSheet, {
-    types: ["character"],
-    label: "法术角色卡",
-    makeDefault: true
-  });
+  const { DocumentSheetConfig } = foundry.applications.apps;
+  const nonContainerTypes = game.documentTypes.Item.filter(type => type !== "container");
+  const sheets = [
+    { document: Actor, sheet: SpellCharacterSheet, types: ["character"], label: "法术角色卡" },
+    { document: Actor, sheet: SpellNPCSheet, types: ["npc"], label: "法术NPC卡" },
+    { document: Item, sheet: SpellItemSheet, types: nonContainerTypes, label: "法术物品卡" },
+    { document: Item, sheet: SpellContainerSheet, types: ["container"], label: "法术物品卡" }
+  ];
+  for (const { document, sheet, types, label } of sheets) {
+    DocumentSheetConfig.registerSheet(document, MODULE_ID, sheet, { types, label, makeDefault: true });
+  }
   document.documentElement.classList.add("spell-glow-character-sheets");
+
+  const styledSheets = new Set(sheets.map(({ sheet }) => sheet));
+  const systemActorSheets = new Set(Object.values(actorApplications));
+
+  function keepsOwnStyles(sheet) {
+    const { documentName, type } = sheet.document ?? {};
+    if (documentName !== "Actor" && documentName !== "Item") return false;
+    if (styledSheets.has(sheet.constructor)) return false;
+    if (documentName === "Actor" && type !== "character" && type !== "npc" && systemActorSheets.has(sheet.constructor)) {
+      return false;
+    }
+
+    // Modules can register under the dnd5e namespace, so compare the actual sheet classes.
+    const entries = Object.values(CONFIG[documentName].sheetClasses?.[type] ?? {});
+    return entries.some(entry => entry.cls === sheet.constructor);
+  }
+
+  Hooks.on("preRenderDocumentSheetV2", (sheet, _context, options) => {
+    if (!options.isFirstRender || !keepsOwnStyles(sheet)) return;
+    const classes = sheet.options.classes;
+    if (!classes.includes(UNSTYLED_SHEET_CLASS)) classes.push(UNSTYLED_SHEET_CLASS);
+  });
+
+  function markSheet(sheet) {
+    if (!keepsOwnStyles(sheet)) return;
+    const element = sheet.element?.[0] ?? sheet.element;
+    element?.classList.add(UNSTYLED_SHEET_CLASS);
+  }
+
+  Hooks.on("renderDocumentSheetV2", markSheet);
+  Hooks.on("renderActorSheet", markSheet);
+  Hooks.on("renderItemSheet", markSheet);
 });
 
 Hooks.once("ready", applyPlayerSidebarTabVisibility);
@@ -308,8 +353,10 @@ Hooks.on("updateSetting", (setting) => {
   if (key === `${MODULE_ID}.${PLAYER_SIDEBAR_TABS_SETTING}`) applyPlayerSidebarTabVisibility();
 });
 
-Hooks.on("renderActorSheetV2", (_sheet, html) => {
+Hooks.on("renderActorSheetV2", (sheet, html) => {
   if (!html.matches(".dnd5e2.sheet.actor")) return;
+  const { CharacterActorSheet, NPCActorSheet } = game.dnd5e?.applications?.actor ?? {};
+  if (html.matches(UNSTYLED_SHEET_SELECTOR) && sheet.constructor !== CharacterActorSheet && sheet.constructor !== NPCActorSheet) return;
 
   // The D&D 5e 6.1.1 template uses the wrong context for the icon but sets the button state correctly.
   for (const button of html.querySelectorAll('.effect-controls > .effect-control[data-action="toggle"]')) {
@@ -344,7 +391,7 @@ document.addEventListener(
   (event) => {
     const button = event.target.closest(SPELL_BUTTON_SELECTOR);
 
-    if (!button || button.closest(NATIVE_CHARACTER_SHEET_SELECTOR)) return;
+    if (!button || button.closest(UNSTYLED_SHEET_SELECTOR)) return;
 
     button.classList.remove("spell-casting");
     void button.offsetWidth;

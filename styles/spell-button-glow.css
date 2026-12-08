@@ -6,8 +6,11 @@
   font-display: swap;
 }
 
-/* Standard D&D 5e character sheets opt out of the module's visual styles. */
-@scope (:root) to (:scope.spell-glow-character-sheets .dnd5e2.sheet.actor.character:not(.spell-glow-character-sheet)) {
+/* Sheets with their own visual styles are outside the module's scope. */
+@scope (:root) to (
+  .spell-glow-unstyled-sheet,
+  :scope.spell-glow-character-sheets .sheet.actor.character:not(.spell-glow-character-sheet)
+) {
 
 :scope {
   --spell-glow-cyan: rgba(98, 214, 255, 0.92);
