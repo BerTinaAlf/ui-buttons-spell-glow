@@ -23,6 +23,7 @@
   --spell-panel-bg: rgba(56, 58, 82, 0.18);
   --spell-panel-bg-deep: rgba(24, 26, 44, 0.22);
   --spell-glass-highlight: rgba(238, 246, 255, 0.11);
+  --spell-volume-fill: #929dc2;
 }
 
 input:not(:is(#ib-hud-layer input, #ib-action-root input, #ib-sub-menu-container input, .sah-portrait-gallery input, .sah-portrait-picker input)),
@@ -109,7 +110,9 @@ textarea:not(:is(#ib-hud-layer textarea, #ib-action-root textarea, #ib-sub-menu-
 
 #sidebar-tabs .ui-buttons-spell-glow-hidden-player-sidebar-tab,
 #sidebar-content .ui-buttons-spell-glow-hidden-player-sidebar-panel,
-#sidebar .ui-buttons-spell-glow-hidden-player-sidebar-panel {
+#sidebar .ui-buttons-spell-glow-hidden-player-sidebar-panel,
+#scene-controls .spell-glow-hidden-scene-control,
+#controls .spell-glow-hidden-scene-control {
   display: none !important;
 }
 
@@ -163,6 +166,75 @@ textarea:not(:is(#ib-hud-layer textarea, #ib-action-root textarea, #ib-sub-menu-
 
 .ui-buttons-spell-glow-sidebar-tab-row input[type="checkbox"] {
   margin: 0;
+}
+
+.spell-glow-scene-controls-config {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+
+  & > :is(.header-row, .sheet-footer) { flex: none; }
+}
+
+.spell-glow-scene-control-list {
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: min(52vh, 28rem);
+  overflow: auto;
+  margin: 0.2rem 0 0.65rem;
+  padding: 0.1rem;
+  overscroll-behavior: contain;
+}
+
+.spell-glow-scene-control-group {
+  position: relative;
+
+  & summary {
+    position: relative;
+    cursor: pointer;
+  }
+
+  & summary::-webkit-details-marker {
+    display: none;
+  }
+
+  & details[open] .spell-glow-scene-control-chevron {
+    rotate: 90deg;
+  }
+}
+
+.spell-glow-scene-control-chevron {
+  justify-self: start;
+  font-size: 0.65rem;
+}
+
+.spell-glow-scene-control-checkbox {
+  position: absolute;
+  z-index: 1;
+  inset: 0.1rem 0.45rem auto auto;
+  display: grid;
+  place-items: center;
+  width: 5.5rem;
+  height: 1.8rem;
+  pointer-events: none;
+
+  & input {
+    margin: 0;
+    pointer-events: auto;
+  }
+}
+
+.spell-glow-scene-control-tools {
+  display: grid;
+  gap: 0.2rem;
+  min-inline-size: 0;
+  margin: 0.2rem 0 0.3rem;
+  border: 0;
+  padding: 0;
+
+  &:empty { display: none; }
+  &:disabled { opacity: 0.55; }
+  & > label { padding-inline-start: 1.2rem; }
 }
 
 /* 0.2.18 - keep Visual Active Effects clear of Foundry's sidebar tab rail. */
@@ -6585,6 +6657,67 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
   text-shadow: none !important;
 }
 
+/* Resting textures and live frames from the Liquid Glass checkbox renderer. */
+:is(:scope, .theme-light) {
+  --spell-checkbox-off: var(--spell-checkbox-light-off);
+  --spell-checkbox-on: var(--spell-checkbox-light-on);
+  --spell-checkbox-mixed: var(--spell-checkbox-light-mixed);
+}
+
+.theme-dark {
+  --spell-checkbox-off: var(--spell-checkbox-dark-off);
+  --spell-checkbox-on: var(--spell-checkbox-dark-on);
+  --spell-checkbox-mixed: var(--spell-checkbox-dark-mixed);
+}
+
+:is(.ui-buttons-spell-glow-player-sidebar-tabs-config, .spell-glow-scene-controls-config) {
+  --spell-checkbox-empty-theme: dark;
+  --spell-checkbox-off: var(--spell-checkbox-dark-off);
+}
+
+@media (forced-colors: none) {
+  :scope.spell-glass-checkboxes input[type="checkbox"]:not([role="switch"], [hidden], .sr-only, .visually-hidden) {
+    --spell-checkbox-current: var(--spell-checkbox-off);
+    appearance: none;
+    position: relative;
+    flex: none;
+    inline-size: 22px;
+    block-size: 22px;
+    padding: 0;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    backdrop-filter: none;
+    overflow: visible;
+    border-radius: 30%;
+
+    &:focus-visible {
+      outline: 2px solid #3291ff;
+      outline-offset: 2px;
+    }
+
+    &:is(:disabled, [readonly]) {
+      opacity: 0.4;
+    }
+
+    &::before {
+      content: "" !important;
+      display: block !important;
+      position: absolute !important;
+      inset: -40% auto auto -40%;
+      width: 180%;
+      height: 260%;
+      pointer-events: none;
+      background: var(--spell-checkbox-frame, var(--spell-checkbox-current)) center / 100% 100% no-repeat;
+      outline: none !important;
+    }
+
+    &::after { display: none !important; }
+    &:checked { --spell-checkbox-current: var(--spell-checkbox-on); }
+    &:indeterminate { --spell-checkbox-current: var(--spell-checkbox-mixed); }
+  }
+}
+
 /* 0.2.27 - restore dnd5e's native search glyph after the global font override. */
 .dnd5e2 item-list-controls search,
 .dnd5e2 .filter-element search {
@@ -6637,7 +6770,6 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
   --spell-volume-thumb-width: 20px;
   --spell-volume-thumb-height: 14px;
   --spell-volume-lens: linear-gradient(150deg, #fff, #e9ebef);
-  --spell-volume-fill: #929dc2;
   position: relative;
   min-width: 0;
   overflow: visible;

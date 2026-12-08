@@ -19,6 +19,199 @@
     })).catch(() => null);
   }
 
+  async function enableCheckboxes(fillColor) {
+    const engine = await getControlRenderer();
+    if (!engine) return;
+
+    const { api, runtime } = engine;
+    // Checkbox.tsx from bilalgursen/liquid-glass (MIT), adapted to a native Foundry input.
+    const BOX = 100;
+    const box = 22;
+    const unit = box / BOX;
+    const margin = { x: 40, top: 40, bottom: 120 };
+    const width = (BOX + 2 * margin.x) * unit;
+    const height = (BOX + margin.top + margin.bottom) * unit;
+    const radius = 30;
+    const cap = BOX * 1.2;
+    const swell = 1.18;
+    const heldCap = cap * swell;
+    const scaled = api.scaleOptics(api.sliderOptics, heldCap / 120);
+    const optics = { ...scaled, restRefraction: scaled.refraction * 0.55, cornerRadius: radius * 1.2 * swell };
+    const selector = 'input[type="checkbox"]:not([role="switch"], [hidden], .sr-only, .visually-hidden)' + styled;
+    const frameProperty = "--spell-checkbox-frame";
+
+    const holder = document.createElement("div");
+    holder.inert = true;
+    Object.assign(holder.style, { position: "fixed", inset: "0 auto auto 0", opacity: "0", pointerEvents: "none" });
+    document.body.append(holder);
+
+    function addCanvas(theme) {
+      const canvas = document.createElement("canvas");
+      canvas.dataset.theme = theme;
+      Object.assign(canvas.style, { position: "absolute", left: "0", top: "0", width: width + "px", height: height + "px" });
+      holder.append(canvas);
+      return canvas;
+    }
+
+    function drawMark(context, progress, cx, cy, mixed) {
+      if (progress <= 0.02) return;
+      const points = (mixed ? [[-0.24, 0], [0.24, 0]] : [[-0.27, 0.02], [-0.08, 0.2], [0.29, -0.2]])
+        .map(([x, y]) => [cx + x * box, cy + y * box]);
+      let length = 0;
+      for (let i = 1; i < points.length; i++) {
+        length += Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]);
+      }
+      context.save();
+      context.strokeStyle = "#ffffff";
+      context.lineWidth = box * 0.13;
+      context.lineCap = "round";
+      context.lineJoin = "round";
+      context.setLineDash([length, length]);
+      context.lineDashOffset = length * (1 - progress);
+      context.beginPath();
+      context.moveTo(...points[0]);
+      for (const point of points.slice(1)) context.lineTo(...point);
+      context.stroke();
+      context.restore();
+    }
+
+    function draw(context, tokens, fill, press, mixed) {
+      const x = margin.x * unit;
+      const y = margin.top * unit;
+      api.roundRect(context, x, y, box, box, radius * unit);
+      context.fillStyle = tokens.well;
+      context.fill();
+      const progress = clampUnit(fill);
+      if (progress > 0) {
+        context.save();
+        context.globalAlpha = progress;
+        api.roundRect(context, x, y, box, box, radius * unit);
+        context.fillStyle = fillColor;
+        context.fill();
+        drawMark(context, progress, x + box / 2, y + box / 2, mixed);
+        context.restore();
+      }
+
+      const lens = api.pressedLens(press, { w: cap, h: cap }, { w: heldCap, h: heldCap }, 0, optics);
+      return {
+        ...lens, radius: radius * lens.hy / (BOX / 2), x: margin.x + BOX / 2, y: margin.top + BOX / 2,
+        stretchX: 1, stretchY: 1, shiftX: 0
+      };
+    }
+
+    const frames = [];
+    const root = document.documentElement;
+    const image = canvas => 'url("' + canvas.toDataURL() + '")';
+    let ready = false;
+    try {
+      for (const theme of ["light", "dark"]) {
+        for (const state of ["off", "on", "mixed"]) {
+          const canvas = addCanvas(theme);
+          const view = await runtime.createView(canvas, () => ({
+            width, height, unit,
+            draw(context, _foreground, tokens) {
+              return draw(context, tokens, Number(state !== "off"), 0, state === "mixed");
+            }
+          }));
+          frames.push({ canvas, view, theme, state });
+        }
+      }
+      // Resting inputs share textures. A single view animates the active input.
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      ready = frames.every(({ view }) => view.stats().renders);
+      if (!ready) return;
+      for (const { canvas, theme, state } of frames) {
+        root.style.setProperty("--spell-checkbox-" + theme + "-" + state, image(canvas));
+      }
+    } finally {
+      for (const { view, canvas } of frames) {
+        view.dispose();
+        canvas.remove();
+      }
+      if (!ready) holder.remove();
+    }
+
+    const canvas = addCanvas("light");
+    const forcedColors = matchMedia("(forced-colors: active)");
+    let active;
+    function clearFrame() {
+      active?.input.style.removeProperty(frameProperty);
+      active = null;
+    }
+
+    const view = await runtime.createView(canvas, () => ({
+      width, height, unit, cursorLight: Boolean(active),
+      step(dt, reduced) {
+        if (!active) return false;
+        if (!active.input.isConnected || forcedColors.matches || active.input.matches(":disabled, [readonly]")) {
+          clearFrame();
+          return false;
+        }
+        const { input, fill, press, pressed } = active;
+        const checked = Number(input.checked || input.indeterminate);
+        if (reduced) {
+          fill.x = checked;
+          press.x = Number(pressed);
+        } else {
+          const filling = api.stepSpring(fill, checked, 18, 1, dt);
+          const pressing = api.stepSpring(press, Number(pressed), api.PRESS.omega, api.PRESS.zeta, dt);
+          if (filling || pressing) return true;
+        }
+        if (!pressed) clearFrame();
+        return false;
+      },
+      draw(context, _foreground, tokens) {
+        return draw(context, tokens, active?.fill.x ?? 0, active?.press.x ?? 0, active?.input.indeterminate);
+      }
+    }), () => {
+      if (active) active.input.style.setProperty(frameProperty, image(canvas));
+    });
+
+    function start(input, pressed, initialFill) {
+      if (active?.input !== input) {
+        clearFrame();
+        active = { input, fill: { x: initialFill, v: 0 }, press: { x: 0, v: 0 }, pressed: false };
+        const center = (margin.x + BOX / 2) * unit;
+        const bounds = input.getBoundingClientRect();
+        holder.style.left = (bounds.left + bounds.width / 2 - center) + "px";
+        holder.style.top = (bounds.top + bounds.height / 2 - center) + "px";
+      }
+      const theme = input.closest(".theme-dark, .theme-light")?.classList.contains("theme-dark") ? "dark" : "light";
+      const emptyTheme = getComputedStyle(input).getPropertyValue("--spell-checkbox-empty-theme").trim();
+      const checkboxTheme = !input.checked && !input.indeterminate && emptyTheme ? emptyTheme : theme;
+      if (canvas.dataset.theme !== checkboxTheme) canvas.dataset.theme = checkboxTheme;
+      active.pressed ||= pressed;
+      view.invalidate();
+    }
+
+    function isEnabled(input) {
+      return !forcedColors.matches && input.matches?.(selector) && !input.matches(":disabled, [readonly]");
+    }
+
+    document.addEventListener("pointerdown", ({ target, button, isPrimary }) => {
+      if (isPrimary && button === 0 && isEnabled(target)) start(target, true, Number(target.checked || target.indeterminate));
+    }, true);
+
+    function release() {
+      if (!active?.pressed) return;
+      active.pressed = false;
+      view.invalidate();
+    }
+
+    window.addEventListener("pointerup", release, true);
+    window.addEventListener("pointercancel", release, true);
+    window.addEventListener("blur", release);
+    document.addEventListener("pointerout", event => {
+      if (event.target === active?.input) release();
+    }, true);
+
+    document.addEventListener("input", ({ target }) => {
+      if (isEnabled(target)) start(target, false, Number(!target.checked));
+    }, true);
+
+    root.classList.add("spell-glass-checkboxes");
+  }
+
   function enableModeSwitch() {
     const selector = `.dnd5e2.sheet${styled} > .window-header > slide-toggle.mode-slider`;
     const progressProperty = "--spell-switch-progress";
@@ -271,7 +464,7 @@
     return element;
   }
 
-  function enableVolumeSliders() {
+  function enableVolumeSliders(fillColor) {
     const selector = ".playlists-sidebar .global-volume range-picker.global-volume-slider";
     const sliders = new Map();
     const releases = new Map();
@@ -280,7 +473,6 @@
     const height = (80 + 220) * unit;
     const rest = { w: 132, h: 68 };
     const held = { w: 245, h: 120 };
-    const accent = "#929dc2";
     const clamp = clampUnit;
 
     const resizeObserver = new ResizeObserver(entries => {
@@ -346,7 +538,7 @@
             slider.hitRadius = (lens.hx + 8) * unit;
             api.drawTrack(context, {
               x: margin, y: margin, length: slider.width, height: 32 * unit,
-              fillEnd: margin + slider.center, track: tokens.track, accent
+              fillEnd: margin + slider.center, track: tokens.track, accent: fillColor
             });
             return {
               ...lens, x: 80 + center, y: 80,
@@ -505,8 +697,10 @@
   }
 
   Hooks.once("ready", () => {
+    const fillColor = getComputedStyle(document.documentElement).getPropertyValue("--spell-volume-fill").trim();
+    void enableCheckboxes(fillColor).catch(() => {});
     enableModeSwitch();
-    enableVolumeSliders();
+    enableVolumeSliders(fillColor);
 
     // SVG backdrop displacement is available in Chromium. CSS supplies the frost on other engines.
     if (!/Chrom(?:e|ium)\//.test(navigator.userAgent) || !CSS.supports("backdrop-filter", 'url("#spell-card")')) return;

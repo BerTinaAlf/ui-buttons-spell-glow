@@ -1,0 +1,41 @@
+<form class="spell-glow-scene-controls-config">
+  {{#if groups.length}}
+  <div class="ui-buttons-spell-glow-sidebar-tab-row header-row">
+    <span class="tab-icon"></span>
+    <span class="tab-name">左侧栏</span>
+    <span class="tab-visible">玩家可见</span>
+  </div>
+  <div class="ui-buttons-spell-glow-sidebar-tabs-list spell-glow-scene-control-list">
+    {{#each groups}}
+    <div class="spell-glow-scene-control-group" data-control-id="{{id}}">
+      <label class="spell-glow-scene-control-checkbox">
+        <input type="checkbox" data-control-group aria-label="显示{{title}}" {{#if checked}}checked{{/if}}>
+      </label>
+      <details {{#if expanded}}open{{/if}}>
+        <summary class="ui-buttons-spell-glow-sidebar-tab-row">
+          <span class="tab-icon"><i class="{{icon}}" aria-hidden="true"></i></span>
+          <span class="tab-name" title="{{title}}">{{title}}</span>
+          {{#if tools.length}}<i class="fa-solid fa-chevron-right spell-glow-scene-control-chevron" aria-hidden="true"></i>{{/if}}
+        </summary>
+        <fieldset class="spell-glow-scene-control-tools" {{#unless checked}}disabled{{/unless}}>
+          {{#each tools}}
+          <label class="ui-buttons-spell-glow-sidebar-tab-row" title="{{title}}">
+            <span class="tab-icon"><i class="{{icon}}" aria-hidden="true"></i></span>
+            <span class="tab-name">{{title}}</span>
+            <span class="tab-visible">
+              <input type="checkbox" data-control-tool="{{id}}" aria-label="显示{{title}}" {{#if checked}}checked{{/if}}>
+            </span>
+          </label>
+          {{/each}}
+        </fieldset>
+      </details>
+    </div>
+    {{/each}}
+  </div>
+  <footer class="sheet-footer flexrow">
+    <button type="submit"><i class="fas fa-save" aria-hidden="true"></i> 保存</button>
+  </footer>
+  {{else}}
+  <p>当前没有可配置的左侧栏目。</p>
+  {{/if}}
+</form>

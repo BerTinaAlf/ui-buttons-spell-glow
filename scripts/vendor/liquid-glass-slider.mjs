@@ -685,6 +685,7 @@ async function createRuntime() {
     gl.drawArrays(gl.TRIANGLES, 0, 6);
     v.ctx.clearRect(0, 0, v.devW, v.devH);
     v.ctx.drawImage(glCanvas, 0, 0, v.devW, v.devH, 0, 0, v.devW, v.devH);
+    v.onPresent?.();
   }
   function render(v, refresh) {
     const t0 = performance.now();
@@ -784,11 +785,12 @@ async function createRuntime() {
   }
   wake();
   return {
-    async createView(canvas, spec) {
+    async createView(canvas, spec, onPresent) {
       const view = {
         canvas,
         ctx: canvas.getContext("2d", { willReadFrequently: false }),
         spec,
+        onPresent,
         bgCanvas: makeLayer(),
         fgCanvas: makeLayer(),
         bgTex: null,
@@ -946,6 +948,7 @@ export {
   drawTrack,
   getGlassRuntime,
   pressedLens,
+  roundRect,
   scaleOptics,
   sliderOptics,
   stepSpring2 as stepSpring

@@ -1,5 +1,5 @@
 <form class="ui-buttons-spell-glow-player-sidebar-tabs-config">
-  <p class="notes">这些选项只影响非 GM 玩家。取消勾选后，玩家端会隐藏对应的右侧栏标签和内容。</p>
+  {{#if tabs.length}}
 
   <div class="ui-buttons-spell-glow-sidebar-tabs-list">
     <div class="ui-buttons-spell-glow-sidebar-tab-row header-row">
@@ -27,13 +27,12 @@
       <i class="fas fa-check-double"></i>
       全选
     </button>
-    <button type="button" data-action="hide-compendium">
-      <i class="fas fa-atlas"></i>
-      只隐藏合集包
-    </button>
     <button type="button" data-action="select-none">
       <i class="fas fa-ban"></i>
       全不选
     </button>
   </footer>
+  {{else}}
+  <p>当前没有可配置的右侧栏。</p>
+  {{/if}}
 </form>

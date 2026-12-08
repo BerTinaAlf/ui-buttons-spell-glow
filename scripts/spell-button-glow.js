@@ -16,31 +16,18 @@ const UNSTYLED_SHEET_CLASS = "spell-glow-unstyled-sheet";
 const UNSTYLED_SHEET_SELECTOR = `.${UNSTYLED_SHEET_CLASS}, `
   + ".spell-glow-character-sheets .sheet.actor.character:not(.spell-glow-character-sheet)";
 const PLAYER_SIDEBAR_TABS_SETTING = "playerSidebarTabs";
+const PLAYER_SIDEBAR_REPORTS_SETTING = "playerSidebarReports";
+const PLAYER_SIDEBAR_SOCKET = `module.${MODULE_ID}`;
 const HIDDEN_PLAYER_SIDEBAR_TAB_CLASS = "ui-buttons-spell-glow-hidden-player-sidebar-tab";
 const HIDDEN_PLAYER_SIDEBAR_PANEL_CLASS = "ui-buttons-spell-glow-hidden-player-sidebar-panel";
-const SIDEBAR_TABS = [
-  { id: "chat", label: "聊天", icon: () => CONFIG.ChatMessage?.sidebarIcon || "fas fa-comments" },
-  { id: "combat", label: "战斗", icon: () => CONFIG.Combat?.sidebarIcon || "fas fa-swords" },
-  { id: "scenes", label: "场景", icon: () => CONFIG.Scene?.sidebarIcon || "fas fa-map" },
-  { id: "actors", label: "角色", icon: () => CONFIG.Actor?.sidebarIcon || "fas fa-user" },
-  { id: "items", label: "物品", icon: () => CONFIG.Item?.sidebarIcon || "fas fa-suitcase" },
-  { id: "journal", label: "日志", icon: () => CONFIG.JournalEntry?.sidebarIcon || "fas fa-book-open" },
-  { id: "tables", label: "掷骰表", icon: () => CONFIG.RollTable?.sidebarIcon || "fas fa-th-list" },
-  { id: "cards", label: "卡牌", icon: () => CONFIG.Cards?.sidebarIcon || "fa-solid fa-cards" },
-  { id: "playlists", label: "播放列表", icon: () => CONFIG.Playlist?.sidebarIcon || "fas fa-music" },
-  { id: "compendium", label: "合集包", icon: () => "fas fa-atlas" },
-  { id: "settings", label: "设置", icon: () => "fas fa-cogs" }
-];
-const DEFAULT_PLAYER_SIDEBAR_TABS = SIDEBAR_TABS.reduce((tabs, tab) => {
-  tabs[tab.id] = true;
-  return tabs;
-}, {});
-const SIDEBAR_TABS_BY_ID = new Map(SIDEBAR_TABS.map((tab) => [tab.id, tab]));
 const FONT_AWESOME_PREFIXES = ["fa", "fas", "far", "fab", "fa-solid", "fa-regular", "fa-brands"];
+let sidebarReportScope;
+let lastSidebarReport;
+let observedSidebarRail;
+let sidebarTabsConfig;
 
 function getPlayerSidebarTabsSetting() {
-  const configured = game.settings.get(MODULE_ID, PLAYER_SIDEBAR_TABS_SETTING) || {};
-  return { ...DEFAULT_PLAYER_SIDEBAR_TABS, ...configured };
+  return game.settings.get(MODULE_ID, PLAYER_SIDEBAR_TABS_SETTING) ?? {};
 }
 
 function isPlayerSidebarTabVisible(tabId, visibleTabs = getPlayerSidebarTabsSetting()) {
@@ -55,10 +42,7 @@ function getFontAwesomeClasses(element) {
   ));
 }
 
-function getSidebarTabIcon(tabId, tabButton) {
-  const knownIcon = SIDEBAR_TABS_BY_ID.get(tabId)?.icon?.();
-  if (knownIcon) return knownIcon;
-
+function getSidebarTabIcon(tabButton) {
   const iconClasses = getFontAwesomeClasses(tabButton?.querySelector("i"));
   if (iconClasses.length) return iconClasses.join(" ");
 
@@ -67,12 +51,10 @@ function getSidebarTabIcon(tabId, tabButton) {
 }
 
 function getSidebarTabLabel(tabId, tabButton) {
-  const knownLabel = SIDEBAR_TABS_BY_ID.get(tabId)?.label;
   const labelKey = tabButton?.dataset?.tooltip
     || tabButton?.getAttribute("aria-label")
     || tabButton?.getAttribute("title")
     || tabButton?.textContent?.trim()
-    || knownLabel
     || tabId;
 
   return game.i18n?.localize ? game.i18n.localize(labelKey) : labelKey;
@@ -93,56 +75,69 @@ function getSidebarTabButtons() {
   });
 }
 
-function getSidebarTabsFromDom() {
-  return getSidebarTabButtons().map((tabButton, order) => {
-    const id = tabButton.dataset.tab;
-
-    return {
-      id,
-      label: getSidebarTabLabel(id, tabButton),
-      icon: getSidebarTabIcon(id, tabButton),
-      order
-    };
-  });
+function describeSidebarTab(button) {
+  const id = button.dataset.tab;
+  return { id, label: getSidebarTabLabel(id, button), icon: getSidebarTabIcon(button) };
 }
 
-function getSidebarTabsForConfig() {
-  const configuredTabs = game.settings.get(MODULE_ID, PLAYER_SIDEBAR_TABS_SETTING) || {};
-  const tabs = new Map();
-
-  for (const tab of getSidebarTabsFromDom()) {
-    tabs.set(tab.id, tab);
-  }
-
-  for (const [order, tab] of SIDEBAR_TABS.entries()) {
-    if (tabs.has(tab.id)) continue;
-
-    tabs.set(tab.id, {
-      id: tab.id,
-      label: tab.label,
-      icon: tab.icon?.() || "fas fa-circle",
-      order: tabs.size + order
-    });
-  }
-
-  for (const tabId of Object.keys(configuredTabs)) {
-    if (tabs.has(tabId)) continue;
-
-    tabs.set(tabId, {
-      id: tabId,
-      label: tabId,
-      icon: "fas fa-circle",
-      order: tabs.size
-    });
-  }
-
-  return Array.from(tabs.values()).sort((a, b) => a.order - b.order);
+function getCachedSidebarReports() {
+  const cache = game.settings.get(MODULE_ID, PLAYER_SIDEBAR_REPORTS_SETTING);
+  const reports = cache.scope === sidebarReportScope ? (cache.players ?? {}) : {};
+  return Object.fromEntries(Object.entries(reports).filter(([id, report]) => {
+    const user = game.users.get(id);
+    return user && !user.isGM && user.role === report.role;
+  }));
 }
 
-function getDataTabElements(root, tabId) {
-  if (!root) return [];
+function getSidebarTabsForConfig(reports = getCachedSidebarReports()) {
+  const tabs = new Map(Object.values(reports).flatMap(report => report.tabs ?? []).map(tab => [tab.id, tab]));
+  const hasPlayerTabs = tabs.size > 0;
+  const registered = ui.sidebar?.constructor.TABS ?? {};
+  const rail = document.getElementById("sidebar-tabs");
+  const players = game.users.filter(user => !user.isGM);
+  const hasPlayerPacks = !players.length || game.packs.some(pack => (
+    players.some(player => pack.testUserPermission(player, "OBSERVER"))
+  ));
+  const ordered = [];
+  for (const button of getSidebarTabButtons()) {
+    const id = button.dataset.tab;
+    if (registered[id]?.gmOnly) {
+      tabs.delete(id);
+      continue;
+    }
+    const availableByDefault = !hasPlayerTabs && isSidebarTabAvailable(button, rail)
+      && (id !== "compendium" || hasPlayerPacks);
+    if (tabs.delete(id) || availableByDefault) ordered.push(describeSidebarTab(button));
+  }
 
-  return Array.from(root.querySelectorAll("[data-tab]")).filter((element) => element.dataset.tab === tabId);
+  return [...ordered, ...Array.from(tabs.values()).filter(tab => !registered[tab.id]?.gmOnly)];
+}
+
+function receiveSidebarReport(message) {
+  if (message?.type === "request" && !game.user.isGM) {
+    applyPlayerSidebarTabVisibility(true);
+    return;
+  }
+  if (message?.type !== "report" || !game.user.isGM || !Array.isArray(message.tabs)) return;
+  const player = game.users.get(message.playerId);
+  if (!player || player.isGM) return;
+
+  const tabs = message.tabs.slice(0, 200).filter(tab => (
+    typeof tab?.id === "string" && tab.id.length > 0 && tab.id.length <= 128
+    && typeof tab.label === "string" && typeof tab.icon === "string"
+  )).map(({ id, label, icon }) => ({
+    id, label: label.slice(0, 200), icon: /^[\w -]{1,150}$/.test(icon) ? icon : "fas fa-circle"
+  }));
+  const reports = getCachedSidebarReports();
+  const report = { ...reports[player.id], role: player.role, tabs };
+  if (JSON.stringify(reports[player.id]) === JSON.stringify(report)) return;
+
+  const before = getSidebarTabsForConfig(reports);
+  reports[player.id] = report;
+  void game.settings.set(MODULE_ID, PLAYER_SIDEBAR_REPORTS_SETTING, { scope: sidebarReportScope, players: reports });
+  if (sidebarTabsConfig?.rendered && JSON.stringify(before) !== JSON.stringify(getSidebarTabsForConfig(reports))) {
+    sidebarTabsConfig.refreshTabs();
+  }
 }
 
 function getSidebarTabContainer(tabButton) {
@@ -159,54 +154,67 @@ function clearPlayerSidebarTabVisibility() {
   });
 }
 
-function activateFirstVisibleSidebarTab(visibleTabs) {
-  const activeTab = document.querySelector("#sidebar-tabs [data-tab].active, #sidebar-tabs [data-tab][aria-selected='true']")?.dataset?.tab
-    || ui.sidebar?.activeTab;
-
-  if (!activeTab || isPlayerSidebarTabVisible(activeTab, visibleTabs)) return;
-
-  const sidebarTabs = getSidebarTabsFromDom();
-  const firstVisible = (sidebarTabs.length ? sidebarTabs : SIDEBAR_TABS)
-    .find((tab) => isPlayerSidebarTabVisible(tab.id, visibleTabs))?.id;
-  if (!firstVisible) return;
-
-  if (ui.sidebar?.activateTab) {
-    ui.sidebar.activateTab(firstVisible);
-    return;
+function isSidebarTabAvailable(button, rail) {
+  for (let node = button; node && node !== rail; node = node.parentElement) {
+    if (node.hidden || node.getAttribute("aria-hidden") === "true") return false;
+    const { display, visibility } = getComputedStyle(node);
+    if (display === "none" || visibility === "hidden" || visibility === "collapse") return false;
   }
-
-  getDataTabElements(document.querySelector("#sidebar-tabs"), firstVisible)[0]?.click();
+  return true;
 }
 
-function applyPlayerSidebarTabVisibility() {
-  if (!game.ready) return;
+const sidebarRailObserver = new MutationObserver(() => applyPlayerSidebarTabVisibility());
 
+function applyPlayerSidebarTabVisibility(forceReport = false) {
+  if (!game.ready || game.user?.isGM) return;
+
+  const rail = document.getElementById("sidebar-tabs");
+  if (!rail) return;
+  if (observedSidebarRail !== rail) {
+    sidebarRailObserver.disconnect();
+    sidebarRailObserver.observe(rail, {
+      childList: true, subtree: true, attributes: true,
+      attributeFilter: ["class", "hidden", "style", "aria-hidden", "aria-label", "data-tab"]
+    });
+    observedSidebarRail = rail;
+  }
+
+  // Read the player's own sidebar before applying this module's visibility rules.
   clearPlayerSidebarTabVisibility();
-
-  if (game.user?.isGM) return;
-
-  const visibleTabs = getPlayerSidebarTabsSetting();
-  const hiddenTabs = Object.entries(visibleTabs)
-    .filter(([_tabId, isVisible]) => isVisible === false)
-    .map(([tabId]) => tabId);
-
-  for (const tabButton of getSidebarTabButtons()) {
-    if (isPlayerSidebarTabVisible(tabButton.dataset.tab, visibleTabs)) continue;
-    getSidebarTabContainer(tabButton).classList.add(HIDDEN_PLAYER_SIDEBAR_TAB_CLASS);
+  const buttons = getSidebarTabButtons();
+  const available = buttons.filter(button => isSidebarTabAvailable(button, rail));
+  const tabs = available.map(describeSidebarTab);
+  const report = JSON.stringify(tabs);
+  if (forceReport === true || report !== lastSidebarReport) {
+    lastSidebarReport = report;
+    game.socket.emit(PLAYER_SIDEBAR_SOCKET, { type: "report", playerId: game.user.id, tabs });
   }
 
-  for (const tabId of hiddenTabs) {
-    getDataTabElements(document.querySelector("#sidebar-content"), tabId).forEach((panel) => {
-      panel.classList.add(HIDDEN_PLAYER_SIDEBAR_PANEL_CLASS);
-    });
+  const visibleTabs = { ...getPlayerSidebarTabsSetting() };
+  const firstVisible = available.find(button => isPlayerSidebarTabVisible(button.dataset.tab, visibleTabs));
+  const fallback = firstVisible ?? available.find(button => button.dataset.tab === "chat") ?? available[0];
+  if (fallback) visibleTabs[fallback.dataset.tab] = true;
 
-    getDataTabElements(document.querySelector("#sidebar"), tabId).forEach((panel) => {
-      if (panel.closest("#sidebar-tabs")) return;
-      panel.classList.add(HIDDEN_PLAYER_SIDEBAR_PANEL_CLASS);
-    });
+  for (const button of buttons) {
+    if (!isPlayerSidebarTabVisible(button.dataset.tab, visibleTabs)) {
+      getSidebarTabContainer(button).classList.add(HIDDEN_PLAYER_SIDEBAR_TAB_CLASS);
+    }
   }
 
-  activateFirstVisibleSidebarTab(visibleTabs);
+  for (const panel of document.querySelectorAll("#sidebar [data-tab], #sidebar-content [data-tab]")) {
+    if (!panel.closest("#sidebar-tabs") && !isPlayerSidebarTabVisible(panel.dataset.tab, visibleTabs)) {
+      panel.classList.add(HIDDEN_PLAYER_SIDEBAR_PANEL_CLASS);
+    }
+  }
+
+  // Ignore the class mutations made above so the observer only reacts to outside changes.
+  sidebarRailObserver.takeRecords();
+  const activeTab = ui.sidebar?.tabGroups?.primary ?? ui.sidebar?.activeTab
+    ?? rail.querySelector("[data-tab].active, [data-tab][aria-selected='true']")?.dataset.tab;
+  if (fallback && activeTab && !isPlayerSidebarTabVisible(activeTab, visibleTabs)) {
+    if (ui.sidebar?.changeTab && ui[fallback.dataset.tab]) ui.sidebar.changeTab(fallback.dataset.tab, "primary");
+    else fallback.click();
+  }
 }
 
 class PlayerSidebarTabsConfig extends FormApplication {
@@ -221,17 +229,21 @@ class PlayerSidebarTabsConfig extends FormApplication {
 
   getData() {
     const visibleTabs = getPlayerSidebarTabsSetting();
+    const drafts = this.drafts ?? {};
+    this.drafts = null;
 
     return {
       tabs: getSidebarTabsForConfig().map((tab) => ({
         ...tab,
-        checked: isPlayerSidebarTabVisible(tab.id, visibleTabs)
+        checked: drafts[tab.id] ?? isPlayerSidebarTabVisible(tab.id, visibleTabs)
       }))
     };
   }
 
   activateListeners(html) {
     super.activateListeners(html);
+    if (sidebarTabsConfig !== this) game.socket.emit(PLAYER_SIDEBAR_SOCKET, { type: "request" });
+    sidebarTabsConfig = this;
 
     html.find("[data-action='select-all']").on("click", () => {
       html.find("input[type='checkbox']").prop("checked", true);
@@ -240,19 +252,18 @@ class PlayerSidebarTabsConfig extends FormApplication {
     html.find("[data-action='select-none']").on("click", () => {
       html.find("input[type='checkbox']").prop("checked", false);
     });
+  }
 
-    html.find("[data-action='hide-compendium']").on("click", () => {
-      html.find("input[type='checkbox']").prop("checked", true);
-      html.find("input[data-sidebar-tab-id='compendium']").prop("checked", false);
-    });
+  refreshTabs() {
+    this.drafts = Object.fromEntries(Array.from(this.form?.querySelectorAll("[data-sidebar-tab-id]") ?? [],
+      input => [input.dataset.sidebarTabId, input.checked]));
+    this.render();
   }
 
   async _updateObject(event) {
-    const visibleTabs = {};
-
-    for (const input of event.currentTarget.querySelectorAll("[data-sidebar-tab-id]")) {
-      visibleTabs[input.dataset.sidebarTabId] = input.checked;
-    }
+    const fields = event.currentTarget.querySelectorAll("[data-sidebar-tab-id]");
+    if (!fields.length) return;
+    const visibleTabs = Object.fromEntries(Array.from(fields, input => [input.dataset.sidebarTabId, input.checked]));
 
     if (!Object.values(visibleTabs).some(Boolean)) {
       const fallbackTab = visibleTabs.chat !== undefined ? "chat" : Object.keys(visibleTabs)[0];
@@ -260,7 +271,7 @@ class PlayerSidebarTabsConfig extends FormApplication {
       ui.notifications?.warn("至少需要保留一个玩家可见的右侧栏。已自动保留一个栏目。");
     }
 
-    await game.settings.set(MODULE_ID, PLAYER_SIDEBAR_TABS_SETTING, visibleTabs);
+    await game.settings.set(MODULE_ID, PLAYER_SIDEBAR_TABS_SETTING, { ...getPlayerSidebarTabsSetting(), ...visibleTabs });
     applyPlayerSidebarTabVisibility();
   }
 }
@@ -270,8 +281,12 @@ Hooks.once("init", () => {
     scope: "world",
     config: false,
     type: Object,
-    default: DEFAULT_PLAYER_SIDEBAR_TABS,
+    default: {},
     onChange: applyPlayerSidebarTabVisibility
+  });
+
+  game.settings.register(MODULE_ID, PLAYER_SIDEBAR_REPORTS_SETTING, {
+    scope: "client", config: false, type: Object, default: {}
   });
 
   game.settings.registerMenu(MODULE_ID, "playerSidebarTabsConfig", {
@@ -377,7 +392,14 @@ Hooks.once("setup", () => {
   Hooks.on("renderItemSheet", markSheet);
 });
 
-Hooks.once("ready", applyPlayerSidebarTabVisibility);
+Hooks.once("ready", () => {
+  const activeModules = Array.from(game.modules.values()).filter(module => module.active)
+    .map(module => `${module.id}@${module.version}`).sort();
+  sidebarReportScope = JSON.stringify([game.world.id, game.version, game.system.version, activeModules]);
+  game.socket.on(PLAYER_SIDEBAR_SOCKET, receiveSidebarReport);
+  if (game.user.isGM) game.socket.emit(PLAYER_SIDEBAR_SOCKET, { type: "request" });
+  else applyPlayerSidebarTabVisibility();
+});
 Hooks.on("renderSidebar", applyPlayerSidebarTabVisibility);
 Hooks.on("collapseSidebar", applyPlayerSidebarTabVisibility);
 Hooks.on("updateSetting", (setting) => {
@@ -436,3 +458,230 @@ document.addEventListener(
   },
   true
 );
+
+(() => {
+  const setting = "playerSceneControls";
+  const hiddenClass = "spell-glow-hidden-scene-control";
+  const gmControls = new Set(["tiles", "walls", "lighting", "sounds"]);
+  const controlPermissions = { drawings: "DRAWING_CREATE", regions: "REGION_CREATE", templates: "TEMPLATE_CREATE" };
+  const toolPermissions = { notes: { journal: "NOTE_CREATE" } };
+  let config;
+  let lastReport;
+  let switching = false;
+
+  function getSettings() {
+    return game.settings.get(MODULE_ID, setting);
+  }
+
+  function orderedControls(controls) {
+    return Object.entries(controls ?? {}).filter(([, control]) => control && control.visible !== false)
+      .sort(([, a], [, b]) => (a.order ?? 0) - (b.order ?? 0));
+  }
+
+  function describe(id, entry) {
+    return { id, title: entry.title || id, icon: entry.icon || "fa-solid fa-circle" };
+  }
+
+  function describeControls(controls, canSeeControl = () => true, canSeeTool = () => true) {
+    return orderedControls(controls).filter(([id, control]) => canSeeControl(id, control)).map(([id, control]) => ({
+      ...describe(id, control),
+      tools: orderedControls(control.tools).filter(([toolId, tool]) => canSeeTool(id, toolId, tool))
+        .map(([toolId, tool]) => describe(toolId, tool))
+    }));
+  }
+
+  function getConfigGroups(reports = getCachedSidebarReports()) {
+    const reportedGroups = Object.values(reports).flatMap(report => report.controls ?? []);
+    const players = game.users.filter(user => !user.isGM && !user.isBanned);
+    const canUse = permission => !permission || (permission in CONST.USER_PERMISSIONS && (players.length
+      ? players.some(player => player.hasPermission(permission))
+      : game.permissions[permission]?.includes(CONST.USER_ROLES.PLAYER)));
+    const canSeeGroup = (id, group) => !gmControls.has(id) && !group.gmOnly && canUse(controlPermissions[id]);
+    const canSeeTool = (group, id, tool) => !tool.gmOnly && !(group === "tokens" && id === "unconstrainedMovement")
+      && canUse(toolPermissions[group]?.[id]);
+    const local = describeControls(ui.controls?.controls, canSeeGroup, canSeeTool);
+    if (!reportedGroups.length) return local;
+
+    const available = new Map();
+    for (const group of reportedGroups) {
+      if (!canSeeGroup(group.id, ui.controls?.controls?.[group.id] ?? {})) continue;
+      if (!available.has(group.id)) available.set(group.id, { ...group, tools: new Map() });
+      const entry = available.get(group.id);
+      for (const tool of group.tools) {
+        if (canSeeTool(group.id, tool.id, ui.controls?.controls?.[group.id]?.tools?.[tool.id] ?? {})) {
+          entry.tools.set(tool.id, tool);
+        }
+      }
+    }
+
+    const ordered = new Map(local.filter(group => available.has(group.id)).map(group => [group.id, group]));
+    for (const [id, group] of available) {
+      const known = ordered.get(id);
+      const tools = new Map(known?.tools.filter(tool => group.tools.has(tool.id)).map(tool => [tool.id, tool]));
+      for (const [toolId, tool] of group.tools) if (!tools.has(toolId)) tools.set(toolId, tool);
+      ordered.set(id, { ...(known ?? group), tools: [...tools.values()] });
+    }
+    return [...ordered.values()];
+  }
+
+  function receiveReport(message) {
+    if (!game.user.isGM && message?.type === "request") {
+      reportControls(true);
+      return;
+    }
+    if (!game.user.isGM || message?.type !== "scene-controls" || !Array.isArray(message.controls)) return;
+    const player = game.users.get(message.playerId);
+    if (!player || player.isGM) return;
+
+    const valid = entry => typeof entry?.id === "string" && entry.id.length > 0 && entry.id.length <= 128
+      && typeof entry.title === "string" && typeof entry.icon === "string";
+    const sanitize = ({ id, title, icon }) => ({
+      id, title: title.slice(0, 200), icon: /^[\w -]{1,150}$/.test(icon) ? icon : "fa-solid fa-circle"
+    });
+    const controls = message.controls.slice(0, 100).filter(valid).map(group => ({
+      ...sanitize(group), tools: Array.isArray(group.tools) ? group.tools.slice(0, 100).filter(valid).map(sanitize) : []
+    }));
+    const reports = getCachedSidebarReports();
+    if (JSON.stringify(controls) === JSON.stringify(reports[player.id]?.controls)) return;
+    const before = getConfigGroups(reports);
+    reports[player.id] = { ...reports[player.id], role: player.role, controls };
+    void game.settings.set(MODULE_ID, PLAYER_SIDEBAR_REPORTS_SETTING, { scope: sidebarReportScope, players: reports });
+    if (config?.rendered && JSON.stringify(before) !== JSON.stringify(getConfigGroups(reports))) config.refresh();
+  }
+
+  function reportControls(force = false) {
+    if (!game.ready || game.user.isGM || !ui.controls?.controls) return;
+    const controls = describeControls(ui.controls.controls);
+    const report = JSON.stringify(controls);
+    if (!force && report === lastReport) return;
+    lastReport = report;
+    game.socket.emit(PLAYER_SIDEBAR_SOCKET, { type: "scene-controls", playerId: game.user.id, controls });
+  }
+
+  function applyVisibility() {
+    if (!game.ready || game.user.isGM || !ui.controls?.element) return;
+    const app = ui.controls;
+    const controls = orderedControls(app.controls);
+    if (!controls.length) return;
+    const settings = getSettings();
+    const visible = controls.filter(([id]) => settings[id]?.visible !== false);
+    const fallback = visible[0] ?? controls.find(([id]) => id === "tokens") ?? controls[0];
+    const allowed = new Set(visible.length ? visible.map(([id]) => id) : [fallback[0]]);
+    const active = app.control?.name;
+
+    for (const button of app.element.querySelectorAll("[data-action='control'][data-control]")) {
+      getSidebarTabContainer(button).classList.toggle(hiddenClass, !allowed.has(button.dataset.control));
+    }
+    for (const button of app.element.querySelectorAll("[data-action='tool'][data-tool]")) {
+      const hide = !allowed.has(active) || settings[active]?.tools?.[button.dataset.tool] === false;
+      getSidebarTabContainer(button).classList.toggle(hiddenClass, hide);
+    }
+
+    if (!active || switching || !canvas.ready) return;
+    const group = allowed.has(active) ? controls.find(([id]) => id === active) : fallback;
+    const [control, entry] = group;
+    const preferredTool = control === active ? app.tool?.name : entry.activeTool;
+    const tools = orderedControls(entry.tools).filter(([id, tool]) => (
+      !tool.button && !tool.toggle && settings[control]?.tools?.[id] !== false
+    ));
+    const tool = tools.find(([id]) => id === preferredTool)?.[0] ?? tools[0]?.[0];
+    if (control === active && (!tool || !preferredTool || tool === preferredTool)) return;
+
+    switching = true;
+    void app.activate({ control, tool }).finally(() => {
+      switching = false;
+    }).catch(error => console.error(`${MODULE_ID} | Failed to select a visible scene control`, error));
+  }
+
+  class PlayerSceneControlsConfig extends FormApplication {
+    static get defaultOptions() {
+      return foundry.utils.mergeObject(super.defaultOptions, {
+        id: `${MODULE_ID}-player-scene-controls-config`,
+        title: "法术 UI：玩家左侧栏可见项",
+        template: `modules/${MODULE_ID}/templates/player-scene-controls-config.hbs`,
+        width: 460,
+        scrollY: [".spell-glow-scene-control-list"]
+      });
+    }
+
+    getData() {
+      const settings = this.draft?.settings ?? getSettings();
+      const expanded = this.draft?.expanded;
+      this.draft = null;
+      return { groups: getConfigGroups().map((group, index) => ({
+        ...group,
+        title: game.i18n.localize(group.title),
+        expanded: expanded ? expanded.has(group.id) : index === 0,
+        checked: settings[group.id]?.visible !== false,
+        tools: group.tools.map(tool => ({
+          ...tool, title: game.i18n.localize(tool.title), checked: settings[group.id]?.tools?.[tool.id] !== false
+        }))
+      })) };
+    }
+
+    activateListeners(html) {
+      super.activateListeners(html);
+      if (config !== this) game.socket.emit(PLAYER_SIDEBAR_SOCKET, { type: "request" });
+      config = this;
+
+      html.find("input[data-control-group]").on("change", event => {
+        const field = event.currentTarget;
+        field.closest("[data-control-id]").querySelector("fieldset").disabled = !field.checked;
+      });
+    }
+
+    readSettings() {
+      return Object.fromEntries(Array.from(this.form.querySelectorAll("[data-control-id]"), group => {
+        const tools = Object.fromEntries(Array.from(group.querySelectorAll("input[data-control-tool]"),
+          input => [input.dataset.controlTool, input.checked]));
+        return [group.dataset.controlId, { visible: group.querySelector("input[data-control-group]").checked, tools }];
+      }));
+    }
+
+    refresh() {
+      if (!this.form?.isConnected) return;
+      const expanded = new Set(Array.from(this.form.querySelectorAll("[data-control-id]:has(details[open])"),
+        group => group.dataset.controlId));
+      this.draft = { settings: this.readSettings(), expanded };
+      this.render();
+    }
+
+    async _updateObject() {
+      const configured = this.readSettings();
+      const ids = Object.keys(configured);
+      if (!ids.length) return;
+      if (!Object.values(configured).some(group => group.visible)) {
+        configured[ids.includes("tokens") ? "tokens" : ids[0]].visible = true;
+        ui.notifications.warn("至少需要保留一个玩家可见的左侧栏目。已自动保留一个栏目。");
+      }
+      const settings = { ...getSettings() };
+      for (const [id, group] of Object.entries(configured)) {
+        settings[id] = { visible: group.visible, tools: { ...settings[id]?.tools, ...group.tools } };
+      }
+      await game.settings.set(MODULE_ID, setting, settings);
+    }
+  }
+
+  Hooks.once("init", () => {
+    game.settings.register(MODULE_ID, setting, {
+      scope: "world", config: false, type: Object, default: {}, onChange: applyVisibility
+    });
+    game.settings.registerMenu(MODULE_ID, "playerSceneControlsConfig", {
+      name: "玩家左侧栏可见项", label: "配置", hint: "设置玩家可见的左侧栏目和子工具。",
+      icon: "fa-solid fa-screwdriver-wrench", type: PlayerSceneControlsConfig, restricted: true
+    });
+  });
+
+  Hooks.once("ready", () => {
+    game.socket.on(PLAYER_SIDEBAR_SOCKET, receiveReport);
+    reportControls();
+    applyVisibility();
+  });
+
+  Hooks.on("renderSceneControls", () => {
+    reportControls();
+    applyVisibility();
+  });
+  Hooks.on("activateSceneControls", applyVisibility);
+  Hooks.on("canvasReady", applyVisibility);
+})();
