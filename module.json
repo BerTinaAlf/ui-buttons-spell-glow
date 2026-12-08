@@ -1,8 +1,8 @@
 {
   "id": "ui-buttons-spell-glow",
   "title": "法术风格ui",
-  "description": "星空 玻璃 法术 风格ui，按键交互时蓝紫色奥术光晕。",
-  "version": "1.0.1",
+  "description": "法术风格ui。如果有bug请联系QQ 3190237197，非常感谢，这对我很重要！如果不愿意添加好友，那么也欢迎qq邮箱！",
+  "version": "1.1.0",
   "url": "https://github.com/BerTinaAlf/ui-buttons-spell-glow",
   "manifest": "https://github.com/BerTinaAlf/ui-buttons-spell-glow/releases/latest/download/module.json",
   "download": "https://github.com/BerTinaAlf/ui-buttons-spell-glow/releases/download/v1.0.0/ui-buttons-spell-glow.zip",
@@ -19,6 +19,7 @@
     "styles/spell-button-glow.css"
   ],
   "scripts": [
-    "scripts/spell-button-glow.js"
+    "scripts/spell-button-glow.js",
+    "scripts/liquid-glass.js"
   ]
 }

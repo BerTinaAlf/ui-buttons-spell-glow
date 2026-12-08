@@ -1,0 +1,656 @@
+// Radial refraction adapted from bilalgursen/liquid-glass (MIT).
+// https://github.com/bilalgursen/liquid-glass/tree/6dedc5d0e7f54b04740bf250d82dab23f9f0a72e/src/components/liquid-glass
+(() => {
+  const panelSelector = ":is(.app, .application, .window-app, .dialog, .sheet, .sidebar-popout)"
+    + ":not(.menu-dialog):has(> .window-content), #sidebar-content, #players, #navigation,"
+    + " #scene-navigation .scene-navigation-menu .scene, #scene-navigation-expand";
+  const svgNamespace = "http://www.w3.org/2000/svg";
+  const filterProperty = "--spell-card-filter";
+  const clampUnit = value => Math.max(0, Math.min(1, value));
+  let controlRenderer;
+
+  function getControlRenderer() {
+    return controlRenderer ??= import("./vendor/liquid-glass-slider.mjs").then(async api => ({
+      api,
+      runtime: await api.getGlassRuntime()
+    })).catch(() => null);
+  }
+
+  function enableModeSwitch() {
+    const selector = ".dnd5e2.sheet > .window-header > slide-toggle.mode-slider";
+    const progressProperty = "--spell-switch-progress";
+    const stopWindowDrag = event => event.stopPropagation();
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const switches = new Map();
+    const targetChecked = toggle => switches.get(toggle)?.pending?.checked ?? toggle.checked;
+    let drag;
+    let suppressClick;
+
+    document.addEventListener("pointerdown", event => {
+      if (!event.isPrimary || event.button !== 0) return;
+      suppressClick = null;
+      const toggle = event.target.closest?.(selector);
+      if (!toggle || toggle.matches("[disabled], :disabled") || drag) return;
+
+      const track = toggle.querySelector(".slide-toggle-track");
+      const thumb = track?.querySelector(".slide-toggle-thumb");
+      if (!thumb || !track.offsetWidth) return;
+      const { paddingLeft, paddingRight } = getComputedStyle(track);
+      const travel = (track.clientWidth - thumb.offsetWidth - parseFloat(paddingLeft) - parseFloat(paddingRight))
+        * track.getBoundingClientRect().width / track.offsetWidth;
+      if (travel <= 0) return;
+
+      drag = { toggle, start: event.clientX, checked: targetChecked(toggle), pointerId: event.pointerId, travel, moved: false };
+      toggle.classList.add("spell-switch-pressed");
+      switches.get(toggle)?.view?.invalidate();
+      // Older sheets start dragging the window when pointerdown bubbles to its header.
+      toggle.addEventListener("pointerdown", stopWindowDrag, { once: true });
+      toggle.setPointerCapture(event.pointerId);
+    }, true);
+
+    function dragProgress(event) {
+      return clampUnit(Number(drag.checked) + (event.clientX - drag.start) / drag.travel);
+    }
+
+    document.addEventListener("pointermove", event => {
+      if (event.pointerId !== drag?.pointerId) return;
+      if (!drag.moved && Math.abs(event.clientX - drag.start) < 3) return;
+      if (!drag.moved) {
+        drag.moved = true;
+        drag.toggle.classList.add("spell-switch-dragging");
+      }
+      drag.toggle.style.setProperty(progressProperty, dragProgress(event));
+      switches.get(drag.toggle)?.view?.invalidate();
+    }, true);
+
+    function endDrag(event) {
+      if (event.pointerId !== drag?.pointerId) return;
+      const { toggle, moved } = drag;
+      const checked = event.type === "pointerup" && dragProgress(event) >= 0.5;
+      drag = null;
+      toggle.classList.remove("spell-switch-pressed");
+      switches.get(toggle)?.view?.invalidate();
+      if (!moved) return;
+      toggle.classList.remove("spell-switch-dragging");
+      toggle.style.removeProperty(progressProperty);
+      if (event.type !== "pointerup") return;
+
+      // A drag commits through the native click. Ignore the browser's ensuing pointer click.
+      suppressClick = toggle;
+      if (checked !== targetChecked(toggle) && toggle.isConnected && !toggle.matches("[disabled], :disabled")) toggle.click();
+    }
+
+    document.addEventListener("pointerup", endDrag, true);
+    document.addEventListener("pointercancel", endDrag, true);
+    document.addEventListener("lostpointercapture", endDrag, true);
+
+    function cancelModeChange(state) {
+      if (!state.pending) return;
+      if (state.pending.frame) window.cancelAnimationFrame(state.pending.frame);
+      state.pending = null;
+    }
+
+    function commitModeChange(toggle, state) {
+      const { checked } = state.pending;
+      cancelModeChange(state);
+      if (!toggle.isConnected || toggle.matches("[disabled], :disabled") || toggle.checked === checked) {
+        state.view.invalidate();
+        return;
+      }
+
+      state.replaying = true;
+      try {
+        toggle.click();
+      } finally {
+        state.replaying = false;
+        state.view.invalidate();
+      }
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) return;
+      for (const [toggle, state] of switches) {
+        if (state.pending) commitModeChange(toggle, state);
+      }
+    });
+
+    document.addEventListener("click", event => {
+      if (event.isTrusted && event.detail && suppressClick?.contains(event.target)) {
+        suppressClick = null;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        return;
+      }
+
+      if (event.button !== 0 || event.defaultPrevented || document.hidden || reducedMotion.matches) return;
+      const toggle = event.target.closest?.(selector);
+      const state = switches.get(toggle);
+      if (!state?.view || state.replaying || !toggle.closest(".sheet").matches(".actor")) return;
+      if (toggle.matches("[disabled], :disabled")) return;
+
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      const checked = !targetChecked(toggle);
+      cancelModeChange(state);
+      if (checked !== toggle.checked) {
+        // The canvas can draw the switch before the native click starts submitting and rendering the sheet.
+        state.pending = { checked, frame: 0 };
+      }
+      state.view.invalidate();
+    }, true);
+
+    function renderSwitch(toggle) {
+      if (switches.has(toggle)) return;
+      const state = {};
+      switches.set(toggle, state);
+      void getControlRenderer().then(async engine => {
+        if (!engine || !toggle.isConnected) return;
+        const { api, runtime } = engine;
+        const unit = 1 / 3;
+        const track = { w: 120, h: 60 };
+        // Retain the circular wrench badge while using the upstream press lens and optics.
+        const knob = { w: 57, h: 57 };
+        const lensScale = 1.55;
+        const margin = { x: 60, top: 50, bottom: 130 };
+        const travel = 51;
+        const centerY = margin.top + track.h / 2;
+        const width = (track.w + 2 * margin.x) * unit;
+        const height = (track.h + margin.top + margin.bottom) * unit;
+        const position = { x: Number(toggle.checked), v: 0 };
+        const press = { x: 0, v: 0 };
+        let lastFrame;
+        const optics = { ...api.scaleOptics(api.sliderOptics, knob.h * lensScale / 120), refraction: 26, cornerRadius: 999 };
+        const style = getComputedStyle(toggle);
+        const trackColor = style.getPropertyValue("--spell-switch-track-off").trim();
+        const accent = style.getPropertyValue("--spell-switch-track-on").trim();
+        const canvas = document.createElement("canvas");
+        canvas.className = "spell-switch-canvas";
+        canvas.dataset.theme = "dark";
+        canvas.setAttribute("aria-hidden", "true");
+        Object.assign(canvas.style, { left: `${-margin.x * unit}px`, top: `calc(50% - ${centerY * unit}px)`, width: `${width}px`, height: `${height}px` });
+        toggle.append(canvas);
+
+        function commitAfterFrame() {
+          const pending = state.pending;
+          if (!pending || pending.frame || drag?.toggle === toggle) return false;
+          pending.frame = window.requestAnimationFrame(() => {
+            if (state.pending !== pending) return;
+            pending.frame = 0;
+            if (drag?.toggle !== toggle) commitModeChange(toggle, state);
+          });
+          return true;
+        }
+
+        const view = await runtime.createView(canvas, () => ({
+          width, height, unit, cursorLight: true,
+          step(dt, reduced) {
+            const now = performance.now();
+            const elapsed = lastFrame === undefined ? dt : Math.max(dt, (now - lastFrame) / 1000);
+            const dragging = drag?.toggle === toggle && drag.moved;
+            const target = dragging ? Number(toggle.style.getPropertyValue(progressProperty)) : Number(targetChecked(toggle));
+            const pressed = toggle.classList.contains("spell-switch-pressed");
+            const oldPosition = position.x;
+            const oldPress = press.x;
+            if (reduced) {
+              position.x = target;
+              position.v = 0;
+              press.x = Number(pressed);
+              press.v = 0;
+              lastFrame = undefined;
+              commitAfterFrame();
+              return position.x !== oldPosition || press.x !== oldPress;
+            }
+            const moving = dragging ? api.stepSpring(position, target, 40, 1, elapsed) : api.stepSpring(position, target, 15, 0.7, elapsed);
+            const travelling = !dragging && Math.abs(position.x - target) > 0.08;
+            const pressing = api.stepSpring(press, Number(pressed || travelling), api.PRESS.omega, api.PRESS.zeta, elapsed);
+            if (Math.abs(position.x - target) < 0.05 && Math.abs(press.x) < 0.18 && commitAfterFrame()) {
+              // Paint the resting thumb before the next frame can start the sheet work.
+              position.x = target;
+              position.v = press.x = press.v = 0;
+              lastFrame = undefined;
+              return true;
+            }
+            lastFrame = moving || pressing ? now : undefined;
+            return moving || pressing || position.x !== oldPosition || press.x !== oldPress;
+          },
+          draw(context) {
+            const progress = clampUnit(position.x);
+            api.drawTrack(context, {
+              x: margin.x * unit, y: centerY * unit, length: track.w * unit, height: track.h * unit,
+              fillEnd: (margin.x + track.w) * unit, track: trackColor, accent, fillOpacity: progress
+            });
+            toggle.style.setProperty("--spell-switch-rendered-offset", `${position.x * travel * unit}px`);
+            toggle.classList.toggle("spell-switch-clear", press.x > 0.5);
+            return {
+              ...api.pressedLens(press.x, knob, { w: knob.w * lensScale, h: knob.h * lensScale }, 1, optics),
+              x: margin.x + 6 + knob.w / 2 + position.x * travel, y: centerY,
+              stretchX: 1, stretchY: 1, shiftX: 0, frostCenter: "#ffffff", frostEdge: "#e9ebef"
+            };
+          }
+        }));
+        if (switches.get(toggle) !== state || !toggle.isConnected) {
+          view.dispose();
+          canvas.remove();
+          return;
+        }
+        state.view = view;
+        toggle.classList.add("spell-switch-rendered");
+      }).catch(() => toggle.querySelector(".spell-switch-canvas")?.remove());
+    }
+
+    for (const toggle of document.querySelectorAll(selector)) renderSwitch(toggle);
+    new MutationObserver(records => {
+      for (const { target, type, addedNodes } of records) {
+        if (type === "attributes") {
+          switches.get(target)?.view?.invalidate();
+          continue;
+        }
+        for (const node of addedNodes) {
+          if (!(node instanceof HTMLElement)) continue;
+          if (node.matches(selector)) renderSwitch(node);
+          for (const toggle of node.querySelectorAll(selector)) renderSwitch(toggle);
+        }
+      }
+      if (!records.some(record => record.removedNodes.length)) return;
+      for (const [toggle, state] of switches) {
+        if (toggle.isConnected) continue;
+        if (drag?.toggle === toggle) drag = null;
+        cancelModeChange(state);
+        state.view?.dispose();
+        switches.delete(toggle);
+      }
+    }).observe(document.body, { childList: true, attributes: true, attributeFilter: ["checked"], subtree: true });
+  }
+
+  function svgElement(name, attributes) {
+    const element = document.createElementNS(svgNamespace, name);
+    for (const [attribute, value] of Object.entries(attributes)) element.setAttribute(attribute, value);
+    return element;
+  }
+
+  function enableVolumeSliders() {
+    const selector = ".playlists-sidebar .global-volume range-picker.global-volume-slider";
+    const sliders = new Map();
+    const releases = new Map();
+    const unit = 6 / 32;
+    const margin = 80 * unit;
+    const height = (80 + 220) * unit;
+    const rest = { w: 132, h: 68 };
+    const held = { w: 245, h: 120 };
+    const accent = "#929dc2";
+    const clamp = clampUnit;
+
+    const resizeObserver = new ResizeObserver(entries => {
+      for (const { target, contentRect } of entries) {
+        const slider = sliders.get(target);
+        if (!slider || !contentRect.width) continue;
+        slider.width = contentRect.width;
+        slider.view?.invalidate();
+      }
+    });
+
+    function setProgress(picker, slider, fraction) {
+      slider.fraction = fraction;
+      picker.style.setProperty("--spell-volume-progress", fraction);
+      slider.view?.invalidate();
+    }
+
+    function renderSlider(picker, slider) {
+      const canvas = document.createElement("canvas");
+      canvas.className = "spell-volume-canvas";
+      canvas.dataset.theme = "dark";
+      canvas.setAttribute("aria-hidden", "true");
+      canvas.style.setProperty("--spell-volume-canvas-margin", `${margin}px`);
+      canvas.style.height = `${height}px`;
+      picker.append(canvas);
+      void getControlRenderer().then(async engine => {
+        if (!engine || !picker.isConnected) {
+          canvas.remove();
+          return;
+        }
+        const { api, runtime } = engine;
+        const { position, press } = slider;
+        const view = await runtime.createView(canvas, () => ({
+          width: slider.width + margin * 2,
+          height,
+          unit,
+          cursorLight: true,
+          step(dt, reduced) {
+            const pressTarget = Number(!!slider.drag);
+            if (reduced) {
+              position.x = slider.fraction;
+              position.v = 0;
+              press.x = pressTarget;
+              press.v = 0;
+              slider.stretch = 0;
+              return false;
+            }
+            const oldPosition = position.x;
+            const oldPress = press.x;
+            const moving = api.stepSpring(position, slider.fraction, 30, 1, dt);
+            const pressing = api.stepSpring(press, pressTarget, api.PRESS.omega, api.PRESS.zeta, dt);
+            const stretch = Math.max(-0.04, Math.min(0.04, position.v * slider.width / unit * 9e-5));
+            slider.stretch += (stretch - slider.stretch) * Math.min(1, dt * 18);
+            return moving || pressing || position.x !== oldPosition || press.x !== oldPress || Math.abs(slider.stretch) > 1e-4;
+          },
+          draw(context, _foreground, tokens) {
+            const lens = api.pressedLens(press.x, rest, held, 1, api.sliderOptics);
+            const length = slider.width / unit;
+            const amount = clamp(press.x);
+            const inset = Math.min(length / 2, lens.hx * (1 - 0.44 * amount));
+            const center = Math.min(length - inset, Math.max(inset, position.x * length - 22 * amount));
+            slider.center = center * unit;
+            slider.hitRadius = (lens.hx + 8) * unit;
+            api.drawTrack(context, {
+              x: margin, y: margin, length: slider.width, height: 32 * unit,
+              fillEnd: margin + slider.center, track: tokens.track, accent
+            });
+            return {
+              ...lens, x: 80 + center, y: 80,
+              stretchX: 1 + Math.abs(slider.stretch), stretchY: 1 - Math.abs(slider.stretch) * 0.45,
+              shiftX: slider.stretch * -60, frostCenter: "#ffffff", frostEdge: "#e9ebef"
+            };
+          }
+        }));
+        if (!picker.isConnected) {
+          view.dispose();
+          return;
+        }
+        slider.view = view;
+        picker.classList.add("spell-volume-rendered");
+      }).catch(() => canvas.remove());
+    }
+
+    function styleSlider(picker, input) {
+      const min = Number(input.min || 0);
+      const span = Number(input.max || 100) - min;
+      const getFraction = value => span > 0 ? clamp((value - min) / span) : 0;
+      const fraction = getFraction(input.valueAsNumber);
+      const previous = releases.get(picker.name);
+      const reuse = previous?.value === input.valueAsNumber && performance.now() < previous.expires;
+      if (reuse) releases.delete(picker.name);
+      const slider = {
+        fraction, width: Math.max(1, picker.clientWidth),
+        position: reuse ? previous.position : { x: fraction, v: 0 },
+        press: reuse ? previous.press : { x: 0, v: 0 },
+        stretch: reuse ? previous.stretch : 0
+      };
+      sliders.set(picker, slider);
+      resizeObserver.observe(picker);
+      setProgress(picker, slider, fraction);
+      const lens = document.createElement("span");
+      lens.className = "spell-volume-lens";
+      lens.setAttribute("aria-hidden", "true");
+      picker.append(lens);
+      renderSlider(picker, slider);
+
+      input.addEventListener("pointerdown", event => {
+        if (!event.isPrimary || event.button !== 0 || slider.drag || input.disabled) return;
+        const bounds = input.getBoundingClientRect();
+        const x = (event.clientX - bounds.left) * slider.width / bounds.width;
+        const center = slider.center ?? lens.offsetLeft;
+        const grabbed = Math.abs(x - center) <= (slider.hitRadius ?? 12);
+        const start = grabbed ? slider.fraction : clamp(x / slider.width);
+        slider.drag = { id: event.pointerId, x: event.clientX, start, travel: bounds.width };
+        picker.classList.add("spell-volume-pressed");
+        input.focus({ preventScroll: true });
+        input.setPointerCapture(event.pointerId);
+        setProgress(picker, slider, start);
+        event.preventDefault();
+      });
+      input.addEventListener("pointermove", event => {
+        const drag = slider.drag;
+        if (drag?.id !== event.pointerId) return;
+        setProgress(picker, slider, clamp(drag.start + (event.clientX - drag.x) / drag.travel));
+      });
+
+      function endDrag(event) {
+        const drag = slider.drag;
+        if (drag?.id !== event.pointerId) return;
+        slider.drag = null;
+        picker.classList.remove("spell-volume-pressed");
+        if (event.type !== "pointerup") {
+          setProgress(picker, slider, getFraction(input.valueAsNumber));
+          return;
+        }
+        const value = clamp(drag.start + (event.clientX - drag.x) / drag.travel);
+        const original = input.valueAsNumber;
+        // The native range setter applies min, max and step before Foundry commits the value.
+        input.valueAsNumber = min + value * span;
+        const snapped = input.valueAsNumber;
+        setProgress(picker, slider, getFraction(snapped));
+        if (snapped === original) return;
+        // The saved setting can replace the DOM; pass the moving lens to its replacement.
+        const released = {
+          value: snapped, expires: performance.now() + 500,
+          position: { ...slider.position }, press: { ...slider.press }, stretch: slider.stretch
+        };
+        releases.set(picker.name, released);
+        window.setTimeout(() => {
+          if (releases.get(picker.name) === released) releases.delete(picker.name);
+        }, 500);
+        picker.value = snapped;
+      }
+      input.addEventListener("pointerup", endDrag);
+      input.addEventListener("pointercancel", endDrag);
+      input.addEventListener("lostpointercapture", endDrag);
+      input.addEventListener("input", () => {
+        if (!slider.drag) setProgress(picker, slider, getFraction(input.valueAsNumber));
+      });
+    }
+
+    function styleSliders(root) {
+      for (const picker of root.querySelectorAll(selector)) {
+        if (sliders.has(picker)) continue;
+        const input = picker.querySelector('input[type="range"]');
+        if (input) styleSlider(picker, input);
+      }
+    }
+
+    new MutationObserver(records => {
+      if (!records.some(record => record.removedNodes.length)) return;
+      for (const [picker, slider] of sliders) {
+        if (picker.isConnected) continue;
+        resizeObserver.unobserve(picker);
+        slider.view?.dispose();
+        sliders.delete(picker);
+      }
+    }).observe(document.body, { childList: true, subtree: true });
+    Hooks.on("renderPlaylistDirectory", app => styleSliders(app.element?.[0] ?? app.element ?? document));
+    styleSliders(document);
+  }
+
+  // Translate the upstream rounded-box distance and 12th-power rim bend to an SVG displacement map.
+  function createRefractionMap(context, width, height, radius, bendX, bendY) {
+    const { canvas } = context;
+    const resolution = Math.min(1, 480 / Math.max(width, height));
+    const mapWidth = Math.max(1, Math.round(width * resolution));
+    const mapHeight = Math.max(1, Math.round(height * resolution));
+    if (canvas.width !== mapWidth) canvas.width = mapWidth;
+    if (canvas.height !== mapHeight) canvas.height = mapHeight;
+
+    const halfWidth = width / 2;
+    const halfHeight = height / 2;
+    const halfSize = Math.min(halfWidth, halfHeight);
+    radius = Math.min(radius, halfSize);
+    const depth = halfSize * 0.7;
+    const scale = Math.max(1, 2 * Math.max(bendX, bendY));
+    const redScale = 255 * bendX / scale;
+    const greenScale = 255 * bendY / scale;
+    const image = context.createImageData(mapWidth, mapHeight);
+    for (let y = 0; y < mapHeight; y++) {
+      const py = (y + 0.5) * height / mapHeight - halfHeight;
+      const qy = Math.abs(py) - halfHeight + radius;
+      for (let x = 0; x < mapWidth; x++) {
+        const px = (x + 0.5) * width / mapWidth - halfWidth;
+        const qx = Math.abs(px) - halfWidth + radius;
+        const distance = (qx > 0 && qy > 0 ? Math.sqrt(qx * qx + qy * qy) : Math.max(qx, qy)) - radius;
+        const ratio = Math.max(0, 1 - Math.abs(distance) / depth);
+        const coverage = Math.min(1, Math.max(0, (1.5 - distance) / 2));
+        const strength = ratio ** 12 * coverage ** 2 * (3 - 2 * coverage);
+        const length = Math.max(Math.sqrt(px * px + py * py), 0.0001);
+        const index = (y * mapWidth + x) * 4;
+        image.data[index] = 127.5 - px / length * strength * redScale;
+        image.data[index + 1] = 127.5 - py / length * strength * greenScale;
+        image.data[index + 2] = 128;
+        image.data[index + 3] = 255;
+      }
+    }
+    context.putImageData(image, 0, 0);
+    // Chromium resolves the scalar displacement against the filter's bounding-box width.
+    return { href: canvas.toDataURL(), scale: scale / width };
+  }
+
+  Hooks.once("ready", () => {
+    enableModeSwitch();
+    enableVolumeSliders();
+
+    // SVG backdrop displacement is available in Chromium. CSS supplies the frost on other engines.
+    if (!/Chrom(?:e|ium)\//.test(navigator.userAgent) || !CSS.supports("backdrop-filter", 'url("#spell-card")')) return;
+    const context = document.createElement("canvas").getContext("2d");
+    if (!context) return;
+
+    const svg = svgElement("svg", { width: 0, height: 0, "aria-hidden": "true" });
+    svg.style.position = "absolute";
+    svg.style.pointerEvents = "none";
+    const defs = svgElement("defs", {});
+    svg.append(defs);
+    document.body.append(svg);
+
+    let nextId = 0;
+    const panels = new Map();
+
+    function createMapImage(result, href) {
+      return svgElement("feImage", { width: "100%", height: "100%", result, preserveAspectRatio: "none", href });
+    }
+
+    async function transitionMap(panel, card, map, geometry) {
+      card.transitioning = true;
+      const preload = new Image();
+      preload.src = map.href;
+      try {
+        await preload.decode();
+      } catch {
+        card.transitioning = false;
+        return;
+      }
+      if (panels.get(panel) !== card || !panel.isConnected || panel.ownerDocument !== document) {
+        card.transitioning = false;
+        return;
+      }
+
+      const next = createMapImage("next-map", map.href);
+      const blend = svgElement("feComposite", {
+        in: "map", in2: "next-map", operator: "arithmetic", k2: 1, k3: 0, result: "blended-map"
+      });
+      card.displacement.before(next, blend);
+      const startScale = Number(card.displacement.getAttribute("scale"));
+      let started;
+      const duration = 320;
+
+      function animate(now) {
+        if (started === undefined) started = now;
+        const progress = Math.min(1, (now - started) / duration);
+        if (progress === 1) {
+          card.image.remove();
+          blend.remove();
+          next.setAttribute("result", "map");
+          card.displacement.setAttribute("in2", "map");
+          card.displacement.setAttribute("scale", map.scale);
+          card.image = next;
+          card.geometry = geometry;
+          card.transitioning = false;
+          return;
+        }
+
+        // Interpolate the offsets in one displacement pass, including each map's own strength.
+        const amount = progress * progress * (3 - 2 * progress);
+        const oldWeight = (1 - amount) * startScale;
+        const newWeight = amount * map.scale;
+        const scale = oldWeight + newWeight;
+        blend.setAttribute("k2", oldWeight / scale);
+        blend.setAttribute("k3", newWeight / scale);
+        card.displacement.setAttribute("scale", scale);
+        card.displacement.setAttribute("in2", "blended-map");
+        card.frame = window.requestAnimationFrame(animate);
+      }
+
+      card.frame = window.requestAnimationFrame(animate);
+    }
+
+    function refresh(panel, card) {
+      if (!panel.isConnected || panel.ownerDocument !== document) return;
+      if (card.transitioning) {
+        scheduleRefresh(panel, card);
+        return;
+      }
+      const { offsetWidth: width, offsetHeight: height } = panel;
+      if (!width || !height) return;
+
+      const radius = Number.parseFloat(getComputedStyle(panel).borderTopLeftRadius) || 0;
+      const bendX = Math.min(window.innerWidth * 0.065, width * 0.35, 44);
+      const bendY = Math.min(window.innerHeight * 0.065, height * 0.35, 44);
+      const geometry = `${width}/${height}/${radius}/${bendX}/${bendY}`;
+      if (geometry === card.geometry) return;
+      const map = createRefractionMap(context, width, height, radius, bendX, bendY);
+
+      if (card.filter) {
+        void transitionMap(panel, card, map, geometry);
+        return;
+      }
+
+      const id = `spell-glass-card-${++nextId}`;
+      // The normalized map stretches with the window until its rim is recalibrated.
+      card.filter = svgElement("filter", { id, x: 0, y: 0, width: "100%", height: "100%", primitiveUnits: "objectBoundingBox", "color-interpolation-filters": "sRGB" });
+      card.image = createMapImage("map", map.href);
+      card.displacement = svgElement("feDisplacementMap", { in: "SourceGraphic", in2: "map", xChannelSelector: "R", yChannelSelector: "G", scale: map.scale });
+      card.filter.append(card.image, card.displacement);
+      defs.append(card.filter);
+      panel.style.setProperty(filterProperty, `url("#${id}") blur(3px) saturate(1.5)`);
+      card.geometry = geometry;
+    }
+
+    function scheduleRefresh(panel, card) {
+      window.clearTimeout(card.timer);
+      card.timer = window.setTimeout(() => refresh(panel, card), card.filter ? 120 : 0);
+    }
+
+    const resizeObserver = new ResizeObserver(entries => {
+      for (const { target } of entries) {
+        const card = panels.get(target);
+        if (card) scheduleRefresh(target, card);
+      }
+    });
+
+    function observe(panel) {
+      if (panels.has(panel)) return;
+      panels.set(panel, {});
+      resizeObserver.observe(panel, { box: "border-box" });
+    }
+
+    for (const panel of document.querySelectorAll(panelSelector)) observe(panel);
+    new MutationObserver(records => {
+      for (const { addedNodes, target } of records) {
+        for (const node of addedNodes) {
+          if (!(node instanceof HTMLElement)) continue;
+          if (node.matches(panelSelector)) observe(node);
+          for (const panel of node.querySelectorAll(panelSelector)) observe(panel);
+          if (node.matches(".window-content") && target instanceof HTMLElement && target.matches(panelSelector)) observe(target);
+        }
+      }
+      for (const [panel, card] of panels) {
+        if (panel.isConnected && panel.ownerDocument === document) continue;
+        window.clearTimeout(card.timer);
+        window.cancelAnimationFrame(card.frame);
+        resizeObserver.unobserve(panel);
+        card.filter?.remove();
+        panel.style.removeProperty(filterProperty);
+        panels.delete(panel);
+      }
+    }).observe(document.body, { childList: true, subtree: true });
+
+    window.addEventListener("resize", () => {
+      for (const [panel, card] of panels) scheduleRefresh(panel, card);
+    });
+  });
+})();
