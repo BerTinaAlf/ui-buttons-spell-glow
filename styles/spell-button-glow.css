@@ -1585,6 +1585,20 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
   transform: translate(-50%, -50%) scale(0.44) rotate(38deg);
 }
 
+/* Give idle toolbar icons a soft edge against pale scene backgrounds. */
+:is(
+  #scene-controls button,
+  #controls .control-tool,
+  #controls .scene-control,
+  #sidebar-tabs button,
+  #sidebar-tabs .item,
+  #message-modes button,
+  #roll-privacy [data-action="rollMode"],
+  .dice-tray button
+):not(:is(.active, .selected, [aria-pressed="true"], [aria-selected="true"], :hover, :focus-visible, .spell-casting)) {
+  filter: drop-shadow(0 1px 2px rgba(10, 12, 24, 0.32));
+}
+
 /* 0.2.30 - restore Foundry v14's selected sub-tool marker after the shared button glow override. */
 #scene-controls #scene-controls-controls button.layer[aria-pressed="true"],
 #scene-controls #scene-controls-tools button.tool[aria-pressed="true"],
