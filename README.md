@@ -3,4 +3,4 @@
 星空风格 UI。
 
 Manifest:
-https://github.com/BerTinaAlf/ui-buttons-spell-glow/releases/latest/download/module.json
+https://raw.githubusercontent.com/BerTinaAlf/ui-buttons-spell-glow/main/module.json

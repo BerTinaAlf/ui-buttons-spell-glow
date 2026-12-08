@@ -2,10 +2,10 @@
   "id": "ui-buttons-spell-glow",
   "title": "法术风格ui",
   "description": "法术风格ui。如果有bug请联系QQ 3190237197，非常感谢，这对我很重要！如果不愿意添加好友，那么也欢迎qq邮箱！",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "url": "https://github.com/BerTinaAlf/ui-buttons-spell-glow",
-  "manifest": "https://github.com/BerTinaAlf/ui-buttons-spell-glow/releases/latest/download/module.json",
-  "download": "https://github.com/BerTinaAlf/ui-buttons-spell-glow/releases/download/v1.0.0/ui-buttons-spell-glow.zip",
+  "manifest": "https://raw.githubusercontent.com/BerTinaAlf/ui-buttons-spell-glow/main/module.json",
+  "download": "https://github.com/BerTinaAlf/ui-buttons-spell-glow/archive/refs/heads/main.zip",
   "authors": [
     {
       "name": "法师鹅肝"
