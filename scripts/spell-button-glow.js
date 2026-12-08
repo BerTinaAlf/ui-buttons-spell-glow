@@ -14,6 +14,8 @@ const SPELL_BUTTON_SELECTOR = [
 const MODULE_ID = "ui-buttons-spell-glow";
 const UNSTYLED_SHEET_CLASS = "spell-glow-unstyled-sheet";
 const UNSTYLED_SHEET_SELECTOR = `.${UNSTYLED_SHEET_CLASS}, `
+  + '#simple-quest, [id^="simple-quest-"], #sq-timeline, .simple-quest-journal-page, .simple-quest-dialog, '
+  + ".simple-quest-welcome-screen, .simple-quest-map-image, .simple-quest-modal, .chat-message:has(.simple-quest-message), "
   + ".spell-glow-character-sheets .sheet.actor.character:not(.spell-glow-character-sheet)";
 const PLAYER_SIDEBAR_TABS_SETTING = "playerSidebarTabs";
 const PLAYER_SIDEBAR_REPORTS_SETTING = "playerSidebarReports";
@@ -402,6 +404,22 @@ Hooks.once("ready", () => {
 });
 Hooks.on("renderSidebar", applyPlayerSidebarTabVisibility);
 Hooks.on("collapseSidebar", applyPlayerSidebarTabVisibility);
+Hooks.on("preRenderApplicationV2", (app, _context, options) => {
+  if (!options.isFirstRender || !game.modules.get("simple-quest")?.active) return;
+
+  const templateRoot = "modules/simple-quest/";
+  const usesQuestTemplate = Object.values(app.constructor.PARTS ?? {}).some(({ template }) => (
+    typeof template === "string" && template.startsWith(templateRoot)
+  ));
+  const title = app.options.window?.title;
+  const usesQuestTitle = typeof title === "string" && title.startsWith("simple-quest.");
+  const classes = app.options.classes;
+  if ((usesQuestTemplate || usesQuestTitle) && !classes.includes(UNSTYLED_SHEET_CLASS)) classes.push(UNSTYLED_SHEET_CLASS);
+});
+Hooks.on("renderTabConfig", (app, html) => {
+  const template = app.options.template;
+  if (typeof template === "string" && template.startsWith("modules/simple-quest/")) html.addClass(UNSTYLED_SHEET_CLASS);
+});
 Hooks.on("updateSetting", (setting) => {
   const key = setting?.key || setting?.id;
   if (key === `${MODULE_ID}.${PLAYER_SIDEBAR_TABS_SETTING}`) applyPlayerSidebarTabVisibility();

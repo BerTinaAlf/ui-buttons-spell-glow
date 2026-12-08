@@ -6,9 +6,18 @@
   font-display: swap;
 }
 
-/* Sheets with their own visual styles are outside the module's scope. */
+/* Sheets and module windows with their own visual styles are outside the module's scope. */
 @scope (:root) to (
   .spell-glow-unstyled-sheet,
+  #simple-quest,
+  [id^="simple-quest-"],
+  #sq-timeline,
+  .simple-quest-journal-page,
+  .simple-quest-dialog,
+  .simple-quest-welcome-screen,
+  .simple-quest-map-image,
+  .simple-quest-modal,
+  .chat-message:has(.simple-quest-message),
   :scope.spell-glow-character-sheets .sheet.actor.character:not(.spell-glow-character-sheet)
 ) {
 
