@@ -292,12 +292,19 @@ Hooks.once("setup", () => {
   const { ItemSheet5e, ContainerSheet } = itemApplications ?? {};
   if (!CharacterActorSheet || !NPCActorSheet || !ItemSheet5e || !ContainerSheet) return;
 
+  const glassTheme = { classes: ["themed", "theme-dark"] };
   class SpellCharacterSheet extends CharacterActorSheet {
-    static DEFAULT_OPTIONS = { classes: ["spell-glow-character-sheet"] };
+    static DEFAULT_OPTIONS = { classes: [...glassTheme.classes, "spell-glow-character-sheet"] };
   }
-  class SpellNPCSheet extends NPCActorSheet {}
-  class SpellItemSheet extends ItemSheet5e {}
-  class SpellContainerSheet extends ContainerSheet {}
+  class SpellNPCSheet extends NPCActorSheet {
+    static DEFAULT_OPTIONS = glassTheme;
+  }
+  class SpellItemSheet extends ItemSheet5e {
+    static DEFAULT_OPTIONS = glassTheme;
+  }
+  class SpellContainerSheet extends ContainerSheet {
+    static DEFAULT_OPTIONS = glassTheme;
+  }
 
   const { DocumentSheetConfig } = foundry.applications.apps;
   const nonContainerTypes = game.documentTypes.Item.filter(type => type !== "container");
@@ -308,12 +315,37 @@ Hooks.once("setup", () => {
     { document: Item, sheet: SpellContainerSheet, types: ["container"], label: "法术物品卡" }
   ];
   for (const { document, sheet, types, label } of sheets) {
-    DocumentSheetConfig.registerSheet(document, MODULE_ID, sheet, { types, label, makeDefault: true });
+    DocumentSheetConfig.registerSheet(document, MODULE_ID, sheet, { types, label, themes: null, makeDefault: true });
   }
   document.documentElement.classList.add("spell-glow-character-sheets");
 
   const styledSheets = new Set(sheets.map(({ sheet }) => sheet));
   const systemActorSheets = new Set(Object.values(actorApplications));
+
+  Hooks.on("renderDocumentSheetConfig", (app, _html, _context, options) => {
+    const { form, document: { documentName, type } } = app;
+    const entries = CONFIG[documentName].sheetClasses?.[type] ?? {};
+    if (!options.isFirstRender || !Object.values(entries).some(entry => styledSheets.has(entry.cls))) return;
+
+    const themeFields = ["theme", "defaultTheme"];
+    let selectedThemes;
+    form.addEventListener("change", () => {
+      selectedThemes = themeFields.map(name => form.elements[name].value);
+    }, true);
+
+    // Foundry rebuilds the options from the sheet types that were selected when the form opened.
+    form.addEventListener("change", () => {
+      const { sheetClass, defaultClass } = form.elements;
+      const choices = [sheetClass.value || defaultClass.value, defaultClass.value];
+      for (const [index, name] of themeFields.entries()) {
+        const input = form.elements[name];
+        const field = new foundry.data.fields.StringField({ choices: entries[choices[index]]?.themes ?? {} });
+        input.replaceChildren(...field.toInput({ localize: true, blank: "Default" }).children);
+        input.value = selectedThemes[index];
+        if (input.selectedIndex < 0) input.value = "";
+      }
+    });
+  });
 
   function keepsOwnStyles(sheet) {
     const { documentName, type } = sheet.document ?? {};
