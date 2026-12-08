@@ -1048,6 +1048,32 @@ textarea:not(:is(#ib-hud-layer textarea, #ib-action-root textarea, #ib-sub-menu-
   padding: 0 !important;
 }
 
+#ui-left #players:has(> #players-active) {
+  flex: 0 1 auto;
+  max-height: 60%;
+}
+
+#players > #players-active {
+  max-height: max(4rem, calc(30vh / var(--ui-scale, 1)));
+}
+
+#players > #players-inactive,
+#players-active > .players-list {
+  flex: 0 1 auto;
+  min-height: 0;
+}
+
+/* Keep player lists scrollable inside the left HUD's overflow reset. */
+#players > #players-inactive,
+#players-active > .players-list {
+  overflow: hidden auto !important;
+  overscroll-behavior-y: contain;
+}
+
+#players > #players-inactive {
+  align-self: stretch;
+}
+
 #navigation,
 #navigation #scene-list,
 #navigation .scene,
