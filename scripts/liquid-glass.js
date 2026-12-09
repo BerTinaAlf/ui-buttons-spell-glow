@@ -1,11 +1,9 @@
 // Radial refraction adapted from bilalgursen/liquid-glass (MIT).
 // https://github.com/bilalgursen/liquid-glass/tree/6dedc5d0e7f54b04740bf250d82dab23f9f0a72e/src/components/liquid-glass
 (() => {
-  const unstyledSheet = `:is(${UNSTYLED_SHEET_SELECTOR})`;
-  const styled = `:not(:where(${unstyledSheet}, ${unstyledSheet} *))`;
   const hotbarCardSelector = "#hotbar #action-bar > .slot";
   const panelSelector = ":is(.app, .application, .window-app, .dialog, .sheet, .sidebar-popout)"
-    + `:not(.menu-dialog)${styled}:has(> .window-content),`
+    + ":not(.menu-dialog):has(> .window-content),"
     + " #sidebar-content, #players, #navigation,"
     + ` #scene-navigation .scene-navigation-menu .scene, #scene-navigation-expand, ${hotbarCardSelector}`;
   const svgNamespace = "http://www.w3.org/2000/svg";
@@ -68,7 +66,7 @@
     const heldCap = cap * swell;
     const scaled = api.scaleOptics(api.sliderOptics, heldCap / 120);
     const optics = { ...scaled, restRefraction: scaled.refraction * 0.55, cornerRadius: radius * 1.2 * swell };
-    const selector = 'input[type="checkbox"]:not([role="switch"], [hidden], .sr-only, .visually-hidden)' + styled;
+    const selector = 'input[type="checkbox"]:not([role="switch"], [hidden], .sr-only, .visually-hidden)';
     const frameProperty = "--spell-checkbox-frame";
 
     const holder = document.createElement("div");
@@ -243,7 +241,8 @@
   }
 
   function enableModeSwitch() {
-    const selector = `.dnd5e2.sheet${styled} > .window-header > slide-toggle.mode-slider`;
+    const selector = ".dnd5e2.sheet > .window-header > slide-toggle.mode-slider";
+    const disabledSwitch = "[disabled], :disabled";
     const progressProperty = "--spell-switch-progress";
     const stopWindowDrag = event => event.stopPropagation();
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -256,7 +255,7 @@
       if (!event.isPrimary || event.button !== 0) return;
       suppressClick = null;
       const toggle = event.target.closest?.(selector);
-      if (!toggle || toggle.matches("[disabled], :disabled") || drag) return;
+      if (drag || !SpellGlowStyles.isStyled(toggle) || toggle.matches(disabledSwitch)) return;
 
       const track = toggle.querySelector(".slide-toggle-track");
       const thumb = track?.querySelector(".slide-toggle-thumb");
@@ -303,7 +302,7 @@
 
       // A drag commits through the native click. Ignore the browser's ensuing pointer click.
       suppressClick = toggle;
-      if (checked !== targetChecked(toggle) && toggle.isConnected && !toggle.matches("[disabled], :disabled")) toggle.click();
+      if (checked !== targetChecked(toggle) && toggle.isConnected && !toggle.matches(disabledSwitch)) toggle.click();
     }
 
     document.addEventListener("pointerup", endDrag, true);
@@ -319,7 +318,7 @@
     function commitModeChange(toggle, state) {
       const { checked } = state.pending;
       cancelModeChange(state);
-      if (!toggle.isConnected || toggle.matches("[disabled], :disabled") || toggle.checked === checked) {
+      if (!toggle.isConnected || !SpellGlowStyles.isStyled(toggle) || toggle.matches(disabledSwitch) || toggle.checked === checked) {
         state.view.invalidate();
         return;
       }
@@ -351,8 +350,8 @@
       if (event.button !== 0 || event.defaultPrevented || document.hidden || reducedMotion.matches) return;
       const toggle = event.target.closest?.(selector);
       const state = switches.get(toggle);
-      if (!state?.view || state.replaying || !toggle.closest(".sheet").matches(".actor")) return;
-      if (toggle.matches("[disabled], :disabled")) return;
+      if (!state?.view || state.replaying || !toggle.closest(".sheet").matches(".actor")
+        || !SpellGlowStyles.isStyled(toggle) || toggle.matches(disabledSwitch)) return;
 
       event.preventDefault();
       event.stopImmediatePropagation();
@@ -494,7 +493,7 @@
   }
 
   function enableRangeSliders(fillColor) {
-    const selector = 'input[type="range"]' + styled;
+    const selector = 'input[type="range"]';
     const sliders = new Map();
     const unit = 6 / 32;
     const margin = 80 * unit;
@@ -600,10 +599,14 @@
       }).catch(() => canvas.remove());
     }
 
+    function isHorizontalSlider(input) {
+      return SpellGlowStyles.isStyled(input) && input.getAttribute("orient") !== "vertical"
+        && getComputedStyle(input).writingMode.startsWith("horizontal");
+    }
+
     function styleSlider(input) {
       const parent = input.parentElement;
-      if (!parent || !SpellGlowStyles.isStyled(input) || !getComputedStyle(input).writingMode.startsWith("horizontal")
-        || input.getAttribute("orient") === "vertical") return;
+      if (!parent || !isHorizontalSlider(input)) return;
       if (getComputedStyle(parent).position === "static") parent.classList.add("spell-range-anchor");
       // Keep native inputs directly inside range-picker and forms, including their number fields and listeners.
       const visual = document.createElement("span");
@@ -629,7 +632,8 @@
 
     function refreshSliders() {
       for (const [input, slider] of sliders) {
-        if (input.isConnected && input.matches(selector) && input.parentElement === slider.parent && slider.visual.isConnected) {
+        if (input.isConnected && input.matches(selector) && input.parentElement === slider.parent
+          && slider.visual.isConnected && isHorizontalSlider(input)) {
           updateGeometry(input, slider);
           continue;
         }
@@ -686,7 +690,7 @@
     document.addEventListener("reset", scheduleRefresh, true);
     new MutationObserver(scheduleRefresh).observe(document.body, {
       childList: true, subtree: true, attributes: true,
-      attributeFilter: ["class", "type", "min", "max", "step", "value", "disabled", "readonly", "dir"]
+      attributeFilter: ["class", "type", "min", "max", "step", "value", "disabled", "readonly", "dir", "orient"]
     });
     refreshSliders();
   }
@@ -830,7 +834,7 @@
     }
 
     function refresh(panel, card) {
-      if (!panel.isConnected || panel.ownerDocument !== document || panel.closest(unstyledSheet)) return;
+      if (!panel.isConnected || panel.ownerDocument !== document || !SpellGlowStyles.isStyled(panel)) return;
       if (card.transitioning) {
         scheduleRefresh(panel, card);
         return;

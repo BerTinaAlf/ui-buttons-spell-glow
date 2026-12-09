@@ -8,11 +8,11 @@
       <span class="tab-visible">玩家可见</span>
     </div>
     {{#each tabs}}
-      <label class="ui-buttons-spell-glow-sidebar-tab-row" data-tab-id="{{id}}">
+      <label class="ui-buttons-spell-glow-sidebar-tab-row">
         <span class="tab-icon"><i class="{{icon}}"></i></span>
         <span class="tab-name">{{label}}</span>
         <span class="tab-visible">
-          <input type="checkbox" name="visible-{{id}}" data-sidebar-tab-id="{{id}}" {{#if checked}}checked{{/if}}>
+          <input type="checkbox" data-sidebar-tab-id="{{id}}" {{#if checked}}checked{{/if}}>
         </span>
       </label>
     {{/each}}

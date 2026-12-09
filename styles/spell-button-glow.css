@@ -6,6 +6,12 @@
   font-display: swap;
 }
 
+@property --spell-button-glow {
+  syntax: "<integer>";
+  inherits: false;
+  initial-value: 0;
+}
+
 /* Sheets and module windows with their own visual styles are outside the module's scope. */
 @scope (:root.spell-glow-any-enabled) to (
   body > :not(#interface, #ui, #ui-middle, .spell-glow-surface, .spell-cast-mist-burst),
@@ -147,8 +153,6 @@
 .control-tools :is(ol, ul, li, menu, nav, section, div) {
   border: 0 !important;
   background: transparent !important;
-  background-color: transparent !important;
-  background-image: none !important;
   box-shadow: none !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
@@ -172,8 +176,6 @@
 .control-tools::after {
   border: 0 !important;
   background: transparent !important;
-  background-color: transparent !important;
-  background-image: none !important;
   box-shadow: none !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
@@ -577,7 +579,6 @@
 #sidebar,
 #sidebar-tabs {
   border: 0 !important;
-  border-image: none !important;
   background: transparent !important;
   box-shadow: none !important;
   backdrop-filter: none !important;
@@ -1134,9 +1135,10 @@
     inset 0 1px 0 rgba(238, 246, 255, 0.18) !important;
 }
 
-button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-container button, .sah-portrait-gallery button, .sah-portrait-picker button)):not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.actor button:is(.inspiration, .death-save, .pip, :where(.vehicle) :is(.sidebar-collapser, .create-child))):not(.radio-button):not(
-  :where(.dnd5e2.sheet.actor.encounter .inventory-element .item-controls > .item-control)
-),
+/* D&D 5e owns the position and interaction styles of these inventory actions. */
+@scope (:scope) to (.dnd5e2.sheet.actor:is(.encounter, .vehicle) .inventory-element .item-controls > .item-control) {
+
+button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-container button, .sah-portrait-gallery button, .sah-portrait-picker button)):not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.actor button:is(.inspiration, .death-save, .pip, :where(.vehicle) :is(.sidebar-collapser, .create-child))):not(.radio-button),
 .button,
 .control-tool,
 .scene-control,
@@ -1149,14 +1151,13 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
 #sidebar-tabs .item,
 #controls .control-tool,
 #controls .scene-control {
+  --spell-button-glow: 1;
   position: relative;
   isolation: isolate;
   overflow: visible !important;
   border: 0 !important;
   outline: none;
   background: transparent !important;
-  background-color: transparent !important;
-  background-image: none !important;
   box-shadow: none !important;
   transition:
     filter 180ms ease,
@@ -1231,36 +1232,21 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
   transform-origin: center;
 }
 
-button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-container button, .sah-portrait-gallery button, .sah-portrait-picker button)):not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.actor button:is(.inspiration, .death-save, .pip)):not(.radio-button):hover,
-button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-container button, .sah-portrait-gallery button, .sah-portrait-picker button)):not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.actor button:is(.inspiration, .death-save, .pip)):not(.radio-button):focus-visible,
-.button:hover,
-.button:focus-visible,
-.control-tool:hover,
-.control-tool:focus-visible,
-.scene-control:hover,
-.scene-control:focus-visible,
-.playlist-control:hover,
-.playlist-control:focus-visible,
-.directory .action-buttons button:hover,
-.directory .action-buttons button:focus-visible,
-.sheet-footer button:hover,
-.sheet-footer button:focus-visible,
-.dialog-buttons button:hover,
-.dialog-buttons button:focus-visible,
-.form-footer button:hover,
-.form-footer button:focus-visible,
-.tabs .item:hover,
-.tabs .item:focus-visible,
-#sidebar-tabs .item:hover,
-#sidebar-tabs .item:focus-visible,
-#controls .control-tool:hover,
-#controls .control-tool:focus-visible,
-#controls .scene-control:hover,
-#controls .scene-control:focus-visible {
+button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-container button, .sah-portrait-gallery button, .sah-portrait-picker button)):not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.actor button:is(.inspiration, .death-save, .pip)):not(.radio-button):is(:hover, :focus-visible),
+.button:is(:hover, :focus-visible),
+.control-tool:is(:hover, :focus-visible),
+.scene-control:is(:hover, :focus-visible),
+.playlist-control:is(:hover, :focus-visible),
+.directory .action-buttons button:is(:hover, :focus-visible),
+.sheet-footer button:is(:hover, :focus-visible),
+.dialog-buttons button:is(:hover, :focus-visible),
+.form-footer button:is(:hover, :focus-visible),
+.tabs .item:is(:hover, :focus-visible),
+#sidebar-tabs .item:is(:hover, :focus-visible),
+#controls .control-tool:is(:hover, :focus-visible),
+#controls .scene-control:is(:hover, :focus-visible) {
   border: 0 !important;
   background: transparent !important;
-  background-color: transparent !important;
-  background-image: none !important;
   box-shadow: none !important;
   color: #eef6ff;
   filter:
@@ -1272,32 +1258,19 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
   transform: translateY(-1px);
 }
 
-button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-container button, .sah-portrait-gallery button, .sah-portrait-picker button)):not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.actor button:is(.inspiration, .death-save, .pip)):not(.radio-button):hover::after,
-button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-container button, .sah-portrait-gallery button, .sah-portrait-picker button)):not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.actor button:is(.inspiration, .death-save, .pip)):not(.radio-button):focus-visible::after,
-.button:hover::after,
-.button:focus-visible::after,
-.control-tool:hover::after,
-.control-tool:focus-visible::after,
-.scene-control:hover::after,
-.scene-control:focus-visible::after,
-.playlist-control:hover::after,
-.playlist-control:focus-visible::after,
-.directory .action-buttons button:hover::after,
-.directory .action-buttons button:focus-visible::after,
-.sheet-footer button:hover::after,
-.sheet-footer button:focus-visible::after,
-.dialog-buttons button:hover::after,
-.dialog-buttons button:focus-visible::after,
-.form-footer button:hover::after,
-.form-footer button:focus-visible::after,
-.tabs .item:hover::after,
-.tabs .item:focus-visible::after,
-#sidebar-tabs .item:hover::after,
-#sidebar-tabs .item:focus-visible::after,
-#controls .control-tool:hover::after,
-#controls .control-tool:focus-visible::after,
-#controls .scene-control:hover::after,
-#controls .scene-control:focus-visible::after {
+button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-container button, .sah-portrait-gallery button, .sah-portrait-picker button)):not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.actor button:is(.inspiration, .death-save, .pip)):not(.radio-button):is(:hover, :focus-visible)::after,
+.button:is(:hover, :focus-visible)::after,
+.control-tool:is(:hover, :focus-visible)::after,
+.scene-control:is(:hover, :focus-visible)::after,
+.playlist-control:is(:hover, :focus-visible)::after,
+.directory .action-buttons button:is(:hover, :focus-visible)::after,
+.sheet-footer button:is(:hover, :focus-visible)::after,
+.dialog-buttons button:is(:hover, :focus-visible)::after,
+.form-footer button:is(:hover, :focus-visible)::after,
+.tabs .item:is(:hover, :focus-visible)::after,
+#sidebar-tabs .item:is(:hover, :focus-visible)::after,
+#controls .control-tool:is(:hover, :focus-visible)::after,
+#controls .scene-control:is(:hover, :focus-visible)::after {
   opacity: 0.18;
   transform: translate(-50%, -50%) scale(0.42) rotate(26deg);
   transition:
@@ -1316,8 +1289,6 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
 .form-footer button:active,
 .tabs .item:active {
   background: transparent !important;
-  background-color: transparent !important;
-  background-image: none !important;
   box-shadow: none !important;
   transform: translateY(0) scale(0.98);
 }
@@ -1389,26 +1360,11 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
   animation: spell-cast-violet-drift 680ms ease-out forwards;
 }
 
-.control-tool.active,
-.control-tool.selected,
-.control-tool[aria-pressed="true"],
-.control-tool[aria-selected="true"],
-.scene-control.active,
-.scene-control.selected,
-.scene-control[aria-pressed="true"],
-.scene-control[aria-selected="true"],
-.playlist-control.active,
-.playlist-control.selected,
-.playlist-control[aria-pressed="true"],
-.playlist-control[aria-selected="true"],
-button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-container button, .sah-portrait-gallery button, .sah-portrait-picker button)):not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.actor button:is(.inspiration, .death-save, .pip)):not(.radio-button).active,
-button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-container button, .sah-portrait-gallery button, .sah-portrait-picker button)):not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.actor button:is(.inspiration, .death-save, .pip)):not(.radio-button).selected,
-button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-container button, .sah-portrait-gallery button, .sah-portrait-picker button)):not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.actor button:is(.inspiration, .death-save, .pip)):not(.radio-button)[aria-pressed="true"],
-button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-container button, .sah-portrait-gallery button, .sah-portrait-picker button)):not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.actor button:is(.inspiration, .death-save, .pip)):not(.radio-button)[aria-selected="true"],
-.button.active,
-.button.selected,
-.button[aria-pressed="true"],
-.button[aria-selected="true"],
+.control-tool:is(.active, .selected, [aria-pressed="true"], [aria-selected="true"]),
+.scene-control:is(.active, .selected, [aria-pressed="true"], [aria-selected="true"]),
+.playlist-control:is(.active, .selected, [aria-pressed="true"], [aria-selected="true"]),
+button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-container button, .sah-portrait-gallery button, .sah-portrait-picker button)):not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.actor button:is(.inspiration, .death-save, .pip)):not(.radio-button):is(.active, .selected, [aria-pressed="true"], [aria-selected="true"]),
+.button:is(.active, .selected, [aria-pressed="true"], [aria-selected="true"]),
 .tabs .item.active,
 .tabs .item.selected,
 .tabs .item[aria-selected="true"],
@@ -1417,8 +1373,6 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
 #sidebar-tabs .item[aria-selected="true"] {
   border: 0 !important;
   background: transparent !important;
-  background-color: transparent !important;
-  background-image: none !important;
   color: #f9fbff;
   box-shadow: none !important;
   filter:
@@ -1431,26 +1385,11 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
     0 0 10px rgba(255, 222, 134, 0.28);
 }
 
-.control-tool.active::after,
-.control-tool.selected::after,
-.control-tool[aria-pressed="true"]::after,
-.control-tool[aria-selected="true"]::after,
-.scene-control.active::after,
-.scene-control.selected::after,
-.scene-control[aria-pressed="true"]::after,
-.scene-control[aria-selected="true"]::after,
-.playlist-control.active::after,
-.playlist-control.selected::after,
-.playlist-control[aria-pressed="true"]::after,
-.playlist-control[aria-selected="true"]::after,
-button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-container button, .sah-portrait-gallery button, .sah-portrait-picker button)):not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.actor button:is(.inspiration, .death-save, .pip)):not(.radio-button).active::after,
-button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-container button, .sah-portrait-gallery button, .sah-portrait-picker button)):not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.actor button:is(.inspiration, .death-save, .pip)):not(.radio-button).selected::after,
-button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-container button, .sah-portrait-gallery button, .sah-portrait-picker button)):not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.actor button:is(.inspiration, .death-save, .pip)):not(.radio-button)[aria-pressed="true"]::after,
-button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-container button, .sah-portrait-gallery button, .sah-portrait-picker button)):not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.actor button:is(.inspiration, .death-save, .pip)):not(.radio-button)[aria-selected="true"]::after,
-.button.active::after,
-.button.selected::after,
-.button[aria-pressed="true"]::after,
-.button[aria-selected="true"]::after,
+.control-tool:is(.active, .selected, [aria-pressed="true"], [aria-selected="true"])::after,
+.scene-control:is(.active, .selected, [aria-pressed="true"], [aria-selected="true"])::after,
+.playlist-control:is(.active, .selected, [aria-pressed="true"], [aria-selected="true"])::after,
+button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-container button, .sah-portrait-gallery button, .sah-portrait-picker button)):not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.actor button:is(.inspiration, .death-save, .pip)):not(.radio-button):is(.active, .selected, [aria-pressed="true"], [aria-selected="true"])::after,
+.button:is(.active, .selected, [aria-pressed="true"], [aria-selected="true"])::after,
 .tabs .item.active::after,
 .tabs .item.selected::after,
 .tabs .item[aria-selected="true"]::after,
@@ -1472,6 +1411,8 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
       transparent
     );
   transform: translate(-50%, -50%) scale(0.44) rotate(38deg);
+}
+
 }
 
 /* Give idle toolbar icons a soft edge against pale scene backgrounds. */
@@ -1548,8 +1489,6 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
   border-radius: 0 !important;
   outline: none !important;
   background: transparent !important;
-  background-color: transparent !important;
-  background-image: none !important;
   box-shadow: none !important;
   color: inherit !important;
   filter: none !important;
@@ -1565,8 +1504,6 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
 #heartbeat-button:active,
 #heartbeat-button.spell-casting {
   background: transparent !important;
-  background-color: transparent !important;
-  background-image: none !important;
   box-shadow: none !important;
   color: inherit !important;
   filter: none !important;
@@ -2001,47 +1938,11 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
 
 .dnd5e2.sheet.actor.character .sheet-body .sidebar .card .death-tray .death-saves::after,
 .window-app.dnd5e2.sheet.actor.character .sheet-body .sidebar .card .death-tray .death-saves::after {
-  display: block !important;
-  content: "" !important;
   position: absolute;
   inset: calc(var(--padding) + var(--lip)) var(--padding) var(--padding);
   border: 1px solid rgba(236, 225, 190, 0.58);
   border-radius: 4px;
   pointer-events: none;
-}
-
-.dnd5e2.sheet.actor.character .sheet-body .sidebar .card .death-tray .death-saves .death-save,
-.window-app.dnd5e2.sheet.actor.character .sheet-body .sidebar .card .death-tray .death-saves .death-save {
-  width: 40px !important;
-  height: 40px !important;
-  min-width: 40px !important;
-  min-height: 40px !important;
-}
-
-.dnd5e2.sheet.actor.character .sheet-body .sidebar .card .death-tray .death-saves .death-save dnd5e-icon,
-.window-app.dnd5e2.sheet.actor.character .sheet-body .sidebar .card .death-tray .death-saves .death-save dnd5e-icon {
-  --icon-size: 40px;
-}
-
-.dnd5e2.sheet.actor.character .sheet-body .sidebar .card .death-tray .death-saves .pip,
-.window-app.dnd5e2.sheet.actor.character .sheet-body .sidebar .card .death-tray .death-saves .pip {
-  width: revert !important;
-  height: revert !important;
-  min-width: revert !important;
-  min-height: revert !important;
-  background: rgba(8, 9, 17, 0.72) !important;
-}
-
-.dnd5e2.sheet.actor.character .sheet-body .sidebar .card .death-tray .death-saves .pip.filled,
-.window-app.dnd5e2.sheet.actor.character .sheet-body .sidebar .card .death-tray .death-saves .pip.filled {
-  background: rgba(236, 225, 190, 0.92) !important;
-}
-
-.dnd5e2.sheet.actor.character:not(.minimized) .window-content::before,
-.window-app.dnd5e2.sheet.actor.character:not(.minimized) .window-content::before {
-  background:
-    linear-gradient(180deg, rgba(6, 8, 18, 0.08), rgba(6, 8, 18, 0.46)),
-    url("../assets/character-stars.jpg") no-repeat top center / cover !important;
 }
 
 .dnd5e2.sheet.actor.character .sheet-body .sidebar .card .death-tray,
@@ -2151,8 +2052,6 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
 .window-app.dnd5e2.sheet.actor.character .sheet-header :is(.document-name, .class, .level-badge, .boon-badge) {
   border: 0 !important;
   background: transparent !important;
-  background-color: transparent !important;
-  background-image: none !important;
   box-shadow: none !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
@@ -2235,8 +2134,6 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
 .dnd5e2.sheet.actor.character :is(.sheet-body, .main-content, .sidebar, .right, nav.tabs, .tabs),
 .window-app.dnd5e2.sheet.actor.character :is(.sheet-body, .main-content, .sidebar, .right, nav.tabs, .tabs) {
   background: transparent !important;
-  background-color: transparent !important;
-  background-image: none !important;
   border-color: transparent !important;
   box-shadow: none !important;
   backdrop-filter: none !important;
@@ -2248,11 +2145,8 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
 .window-app.dnd5e2.sheet.actor.character .tab[data-tab="biography"] > .middle > :is(.left, .right),
 .application.dnd5e2.sheet.actor.character .tab[data-tab="biography"] > .middle > :is(.left, .right) {
   border: 0 !important;
-  border-image: none !important;
   outline: 0 !important;
   background: transparent !important;
-  background-color: transparent !important;
-  background-image: none !important;
   box-shadow: none !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
@@ -2407,23 +2301,9 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
   opacity: 0.62;
 }
 
-.dnd5e2.sheet.actor.character .window-content,
-.window-app.dnd5e2.sheet.actor.character .window-content {
-  background:
-    radial-gradient(circle at 78% 58%, rgba(177, 96, 255, 0.035), transparent 16rem),
-    radial-gradient(circle at 24% 34%, rgba(98, 214, 255, 0.03), transparent 14rem),
-    linear-gradient(180deg, rgba(42, 47, 72, 0.12), rgba(20, 22, 38, 0.1)) !important;
-}
-
-.dnd5e2.sheet.actor.character:not(.minimized) .window-content::before,
-.window-app.dnd5e2.sheet.actor.character:not(.minimized) .window-content::before {
-  opacity: 0.62;
-}
-
 .dnd5e2.sheet.actor.character .window-content::after,
 .window-app.dnd5e2.sheet.actor.character .window-content::after {
   position: absolute;
-  inset: var(--dnd5e-sheet-header-height, 180px) 0 0 0;
   content: "";
   pointer-events: none;
   background:
@@ -2434,7 +2314,6 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
     radial-gradient(circle at 76% 26%, rgba(98, 214, 255, 0.28) 0 1px, transparent 2px),
     radial-gradient(circle at 91% 64%, rgba(255, 222, 134, 0.26) 0 1px, transparent 2px);
   filter: drop-shadow(0 0 4px rgba(98, 214, 255, 0.28));
-  opacity: 0.36;
   animation: spell-sheet-stars 9s ease-in-out infinite alternate;
 }
 
@@ -2463,8 +2342,6 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
 .dnd5e2.sheet.actor.character .sheet-body .sidebar .favorites,
 .window-app.dnd5e2.sheet.actor.character .sheet-body .sidebar .favorites {
   background: transparent !important;
-  background-color: transparent !important;
-  background-image: none !important;
   box-shadow: none !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
@@ -2473,24 +2350,16 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
 .dnd5e2.sheet.actor.character .sheet-body .sidebar > .card,
 .window-app.dnd5e2.sheet.actor.character .sheet-body .sidebar > .card {
   border: 0 !important;
-  border-image: none !important;
 }
 
 .dnd5e2.sheet.actor.character .sheet-body .sidebar .card .portrait,
 .window-app.dnd5e2.sheet.actor.character .sheet-body .sidebar .card .portrait {
   border: 1px solid transparent !important;
-  border-image: linear-gradient(
-    135deg,
-    rgba(255, 222, 134, 0.42),
-    rgba(98, 214, 255, 0.18) 44%,
-    rgba(177, 96, 255, 0.14)
-  ) 1 !important;
 }
 
 .dnd5e2.sheet.actor.character .sheet-body .sidebar .favorites,
 .window-app.dnd5e2.sheet.actor.character .sheet-body .sidebar .favorites {
   border: 0 !important;
-  border-image: none !important;
   outline: 0 !important;
   box-shadow: none !important;
 }
@@ -2501,7 +2370,6 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
 .application.dnd5e2.sheet.actor.character .sheet-body .sidebar .favorites > h3 {
   border: 0 !important;
   border-bottom: 0 !important;
-  border-image: none !important;
   box-shadow: none !important;
 }
 
@@ -2509,7 +2377,6 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
 .window-app.dnd5e2.sheet.actor.character .sheet-body .sidebar .favorites > ul,
 .application.dnd5e2.sheet.actor.character .sheet-body .sidebar .favorites > ul {
   border: 0 !important;
-  border-image: none !important;
   outline: 0 !important;
 }
 
@@ -2517,7 +2384,6 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
 .window-app.dnd5e2.sheet.actor.character .sheet-body .sidebar .favorites > ul .drop,
 .application.dnd5e2.sheet.actor.character .sheet-body .sidebar .favorites > ul .drop {
   border: 0 !important;
-  border-image: none !important;
   outline: 0 !important;
   box-shadow: none !important;
 }
@@ -2533,54 +2399,16 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
   box-shadow: none !important;
 }
 
-.dnd5e2.sheet.actor.character .window-content,
-.window-app.dnd5e2.sheet.actor.character .window-content {
-  background:
-    linear-gradient(180deg, rgba(18, 22, 38, 0.28), rgba(32, 36, 58, 0.34) 14rem, rgba(22, 24, 42, 0.36)),
-    radial-gradient(circle at 78% 58%, rgba(177, 96, 255, 0.055), transparent 18rem),
-    radial-gradient(circle at 24% 34%, rgba(98, 214, 255, 0.045), transparent 16rem) !important;
-}
-
 .dnd5e2.sheet.actor.character .window-content::after,
 .window-app.dnd5e2.sheet.actor.character .window-content::after {
   inset: 0;
-  mask-image: none;
   -webkit-mask-image: none;
-  opacity: 0.18;
-}
-
-.dnd5e2.sheet.actor.character:not(.minimized) .window-content::before,
-.window-app.dnd5e2.sheet.actor.character:not(.minimized) .window-content::before {
-  opacity: 0.78;
-}
-
-.dnd5e2.sheet.actor.character .sheet-body,
-.window-app.dnd5e2.sheet.actor.character .sheet-body {
-  background:
-    linear-gradient(180deg, rgba(38, 44, 68, 0.3), rgba(30, 32, 52, 0.34)) !important;
-}
-
-.dnd5e2.sheet.actor.character .ability-scores .ability-score,
-.window-app.dnd5e2.sheet.actor.character .ability-scores .ability-score {
-  filter:
-    drop-shadow(0 3px 5px rgba(6, 8, 18, 0.42))
-    drop-shadow(0 0 5px rgba(98, 214, 255, 0.18)) !important;
 }
 
 .dnd5e2.sheet.actor.character .ability-scores .ability-score::before,
 .window-app.dnd5e2.sheet.actor.character .ability-scores .ability-score::before {
-  background:
-    radial-gradient(circle at 50% 38%, rgba(255, 222, 134, 0.12), transparent 35%),
-    linear-gradient(145deg, rgba(36, 46, 82, 0.9), rgba(15, 17, 32, 0.94)) !important;
   border: 2px solid rgba(255, 222, 134, 0.76);
   border-radius: 0;
-  box-shadow:
-    inset 0 0 0 2px rgba(98, 214, 255, 0.38),
-    inset 0 0 0 4px rgba(177, 96, 255, 0.12),
-    inset 0 1px 0 rgba(238, 246, 255, 0.18),
-    0 0 0 1px rgba(8, 10, 20, 0.88),
-    0 0 10px rgba(98, 214, 255, 0.22),
-    0 0 16px rgba(255, 222, 134, 0.16) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
@@ -2590,7 +2418,6 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
   position: absolute;
   content: "";
   pointer-events: none;
-  opacity: 0.9;
   background:
     linear-gradient(90deg, transparent 6%, rgba(255, 222, 134, 0.72) 7% 22%, transparent 23% 77%, rgba(255, 222, 134, 0.72) 78% 93%, transparent 94%) 50% 100% / 100% 1px no-repeat,
     linear-gradient(90deg, transparent 17%, rgba(98, 214, 255, 0.52) 18% 34%, transparent 35% 65%, rgba(98, 214, 255, 0.52) 66% 82%, transparent 83%) 50% 7% / 100% 1px no-repeat,
@@ -2599,10 +2426,6 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
     radial-gradient(circle at 74% 82%, rgba(177, 96, 255, 0.76) 0 1.2px, transparent 2.2px),
     radial-gradient(circle at 26% 82%, rgba(98, 214, 255, 0.76) 0 1.2px, transparent 2.2px),
     radial-gradient(circle at 14% 30%, rgba(255, 222, 134, 0.82) 0 1.2px, transparent 2.2px);
-  filter:
-    drop-shadow(0 0 3px rgba(255, 222, 134, 0.34))
-    drop-shadow(0 0 5px rgba(98, 214, 255, 0.28));
-  animation: spell-ability-motes 4.8s ease-in-out infinite alternate;
 }
 
 .dnd5e2.sheet.actor.character .ability-scores .ability-score .label::before,
@@ -2621,7 +2444,6 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
 
 .dnd5e2.sheet.actor.character .ability-scores .ability-score .label,
 .window-app.dnd5e2.sheet.actor.character .ability-scores .ability-score .label {
-  color: #fff1bd !important;
   text-shadow:
     0 0 3px rgba(6, 8, 18, 0.9),
     0 0 5px rgba(255, 222, 134, 0.36),
@@ -2639,13 +2461,6 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
 .dnd5e2.sheet.actor.character .ability-scores .ability-score .score,
 .window-app.dnd5e2.sheet.actor.character .ability-scores .ability-score .score {
   border: 1px solid rgba(184, 210, 255, 0.18);
-  background:
-    linear-gradient(180deg, rgba(20, 24, 42, 0.92), rgba(10, 12, 24, 0.9)) !important;
-  box-shadow:
-    inset 0 1px 0 rgba(238, 246, 255, 0.08),
-    inset 0 0 0 1px rgba(255, 222, 134, 0.18),
-    0 0 6px rgba(98, 214, 255, 0.16),
-    0 0 9px rgba(255, 222, 134, 0.1) !important;
 }
 
 @keyframes spell-ability-motes {
@@ -2668,14 +2483,6 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
 .dnd5e2.sheet.actor.character .ability-scores .ability-score::after,
 .window-app.dnd5e2.sheet.actor.character .ability-scores .ability-score::after {
   inset: -0.46rem -0.38rem -0.2rem;
-  background:
-    linear-gradient(90deg, transparent 6%, rgba(255, 222, 134, 0.72) 7% 22%, transparent 23% 77%, rgba(255, 222, 134, 0.72) 78% 93%, transparent 94%) 50% 100% / 100% 1px no-repeat,
-    linear-gradient(90deg, transparent 17%, rgba(98, 214, 255, 0.52) 18% 34%, transparent 35% 65%, rgba(98, 214, 255, 0.52) 66% 82%, transparent 83%) 50% 7% / 100% 1px no-repeat,
-    radial-gradient(circle at 50% 7%, rgba(255, 222, 134, 0.95) 0 1.4px, transparent 2.4px),
-    radial-gradient(circle at 86% 30%, rgba(98, 214, 255, 0.82) 0 1.2px, transparent 2.2px),
-    radial-gradient(circle at 74% 82%, rgba(177, 96, 255, 0.76) 0 1.2px, transparent 2.2px),
-    radial-gradient(circle at 26% 82%, rgba(98, 214, 255, 0.76) 0 1.2px, transparent 2.2px),
-    radial-gradient(circle at 14% 30%, rgba(255, 222, 134, 0.82) 0 1.2px, transparent 2.2px) !important;
 }
 
 .dnd5e2.sheet.actor.character .ability-scores .ability-score .score,
@@ -2692,20 +2499,6 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
 .dnd5e2.sheet.actor.character .ability-scores .ability-score,
 .window-app.dnd5e2.sheet.actor.character .ability-scores .ability-score {
   transform: translateY(0.16rem);
-}
-
-.dnd5e2.sheet.actor.character .ability-scores .ability-score::before,
-.window-app.dnd5e2.sheet.actor.character .ability-scores .ability-score::before {
-  border: 2px solid rgba(255, 226, 150, 0.9) !important;
-  box-shadow:
-    inset 0 0 0 2px rgba(9, 12, 26, 0.9),
-    inset 0 0 0 4px rgba(98, 214, 255, 0.28),
-    inset 0 0 0 6px rgba(255, 222, 134, 0.14),
-    inset 0 1px 0 rgba(255, 248, 220, 0.22),
-    0 0 0 2px rgba(4, 6, 16, 0.86),
-    0 0 0 3px rgba(255, 222, 134, 0.34),
-    0 0 10px rgba(98, 214, 255, 0.26),
-    0 0 16px rgba(255, 222, 134, 0.18) !important;
 }
 
 .dnd5e2.sheet.actor.character,
@@ -2770,10 +2563,7 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
 
 .dnd5e2.sheet.actor.character .ability-scores .ability-score::before,
 .window-app.dnd5e2.sheet.actor.character .ability-scores .ability-score::before {
-  inset: -0.41rem -0.33rem -0.13rem !important;
   z-index: -1;
-  background:
-    linear-gradient(145deg, #b99b55, #7f6227 42%, #c8a866 58%, #5e481e) !important;
   clip-path: polygon(
     50% 0%,
     63% 24%,
@@ -2788,27 +2578,12 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
     10% 24%,
     37% 24%
   );
-  box-shadow:
-    0 0 0 1px rgba(5, 6, 14, 0.94),
-    0 0 5px rgba(158, 124, 54, 0.18),
-    0 0 10px rgba(98, 214, 255, 0.12) !important;
 }
 
 .dnd5e2.sheet.actor.character .ability-scores .ability-score::after,
 .window-app.dnd5e2.sheet.actor.character .ability-scores .ability-score::after {
-  inset: -0.375rem -0.295rem -0.095rem !important;
   z-index: 0;
   opacity: 1;
-  background:
-    linear-gradient(90deg, transparent 10%, rgba(157, 126, 63, 0.42) 11% 19%, transparent 20% 80%, rgba(157, 126, 63, 0.42) 81% 89%, transparent 90%) 50% 97% / 100% 1px no-repeat,
-    linear-gradient(90deg, transparent 20%, rgba(98, 214, 255, 0.36) 21% 34%, transparent 35% 65%, rgba(98, 214, 255, 0.36) 66% 79%, transparent 80%) 50% 8% / 100% 1px no-repeat,
-    radial-gradient(circle at 50% 7%, rgba(174, 143, 75, 0.62) 0 1px, transparent 1.8px),
-    radial-gradient(circle at 86% 30%, rgba(98, 214, 255, 0.52) 0 0.9px, transparent 1.8px),
-    radial-gradient(circle at 74% 82%, rgba(177, 96, 255, 0.44) 0 0.9px, transparent 1.8px),
-    radial-gradient(circle at 26% 82%, rgba(98, 214, 255, 0.44) 0 0.9px, transparent 1.8px),
-    radial-gradient(circle at 14% 30%, rgba(157, 126, 63, 0.5) 0 0.9px, transparent 1.8px),
-    radial-gradient(circle at 46% 30%, rgba(170, 220, 255, 0.12), transparent 34%),
-    linear-gradient(145deg, rgba(20, 42, 78, 0.98), rgba(9, 20, 48, 0.99) 48%, rgba(5, 12, 32, 0.99)) !important;
   clip-path: polygon(
     50% 0%,
     63% 24%,
@@ -2823,10 +2598,6 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
     10% 24%,
     37% 24%
   );
-  box-shadow:
-    inset 0 0 0 1px rgba(157, 126, 63, 0.18),
-    inset 0 0 0 2px rgba(98, 214, 255, 0.12),
-    0 0 6px rgba(98, 214, 255, 0.16) !important;
   filter:
     drop-shadow(0 0 2px rgba(134, 104, 45, 0.18))
     drop-shadow(0 0 5px rgba(98, 214, 255, 0.16));
@@ -2854,10 +2625,6 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
   z-index: -2;
   content: "";
   border: 2px solid rgba(255, 226, 150, 0.86);
-  background:
-    radial-gradient(circle at 32% 18%, rgba(255, 255, 255, 0.34), transparent 18%),
-    radial-gradient(circle at 68% 76%, rgba(177, 96, 255, 0.26), transparent 30%),
-    linear-gradient(135deg, rgba(210, 238, 255, 0.46), rgba(65, 92, 150, 0.55) 34%, rgba(78, 46, 128, 0.58) 64%, rgba(18, 24, 48, 0.74)) !important;
   box-shadow:
     inset 0 0 0 2px rgba(7, 10, 24, 0.82),
     inset 0 0 0 4px rgba(98, 214, 255, 0.18),
@@ -2882,28 +2649,11 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
   opacity: 0.92;
 }
 
-.dnd5e2.sheet.actor.character .level-badge::after,
-.window-app.dnd5e2.sheet.actor.character .level-badge::after {
-  border-radius: 50%;
-}
-
-.dnd5e2.sheet.actor.character .ac-badge::before,
-.window-app.dnd5e2.sheet.actor.character .ac-badge::before {
-  inset: 3px 6px 4px;
-}
-
-.dnd5e2.sheet.actor.character .ac-badge::after,
-.window-app.dnd5e2.sheet.actor.character .ac-badge::after {
-  inset: 10px 14px 14px;
-  clip-path: polygon(50% 0%, 91% 18%, 86% 69%, 50% 100%, 14% 69%, 9% 18%);
-}
-
 .dnd5e2.sheet.actor.character .sheet-body .sidebar .card .stats .lozenges .lozenge,
 .window-app.dnd5e2.sheet.actor.character .sheet-body .sidebar .card .stats .lozenges .lozenge {
   position: relative;
   isolation: isolate;
   background: none !important;
-  background-image: none !important;
   color: #fffaf0 !important;
   filter:
     drop-shadow(0 3px 5px rgba(4, 6, 16, 0.56))
@@ -2917,9 +2667,6 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
   z-index: -2;
   content: "";
   border: 1px solid rgba(255, 226, 150, 0.82);
-  background:
-    radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.3), transparent 18%),
-    linear-gradient(135deg, rgba(210, 238, 255, 0.42), rgba(61, 86, 142, 0.58) 36%, rgba(87, 48, 135, 0.54) 66%, rgba(14, 18, 36, 0.78)) !important;
   clip-path: polygon(14% 50%, 31% 18%, 69% 18%, 86% 50%, 69% 82%, 31% 82%);
   box-shadow:
     inset 0 0 0 2px rgba(7, 10, 24, 0.76),
@@ -2932,14 +2679,11 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
 .dnd5e2.sheet.actor.character .sheet-body .sidebar .card .stats .lozenges .lozenge::after,
 .window-app.dnd5e2.sheet.actor.character .sheet-body .sidebar .card .stats .lozenges .lozenge::after {
   position: absolute;
-  inset: 0.38rem 0.82rem 1.15rem;
   content: "";
   pointer-events: none;
   background:
     linear-gradient(120deg, transparent 0 38%, rgba(255, 255, 255, 0.42) 39% 42%, transparent 43% 100%),
     linear-gradient(28deg, transparent 0 62%, rgba(98, 214, 255, 0.28) 63% 66%, transparent 67% 100%);
-  clip-path: polygon(14% 50%, 31% 18%, 69% 18%, 86% 50%, 69% 82%, 31% 82%);
-  opacity: 0.9;
 }
 
 .dnd5e2.sheet.actor.character .sheet-body .sidebar .card .stats .lozenges .lozenge .value,
@@ -2953,11 +2697,8 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
 .dnd5e2.sheet.actor.character .sheet-body :is(.pills-group, filigree-box),
 .window-app.dnd5e2.sheet.actor.character .sheet-body :is(.pills-group, filigree-box) {
   border: 0 !important;
-  border-image: none !important;
   outline: 0 !important;
   background: transparent !important;
-  background-color: transparent !important;
-  background-image: none !important;
   box-shadow: none !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
@@ -2966,10 +2707,7 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
 .dnd5e2.sheet.actor.character .sheet-body :is(.pills-group, filigree-box) > :is(h3, .header),
 .window-app.dnd5e2.sheet.actor.character .sheet-body :is(.pills-group, filigree-box) > :is(h3, .header) {
   border: 0 !important;
-  border-image: none !important;
   background: transparent !important;
-  background-color: transparent !important;
-  background-image: none !important;
   box-shadow: none !important;
 }
 
@@ -3004,8 +2742,6 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
   border: 0 !important;
   border-radius: 0 !important;
   background: transparent !important;
-  background-color: transparent !important;
-  background-image: none !important;
   box-shadow: none !important;
   filter: none !important;
 }
@@ -3035,16 +2771,11 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
 .dnd5e2.sheet.actor.character :is(.level-badge, .ac-badge),
 .window-app.dnd5e2.sheet.actor.character :is(.level-badge, .ac-badge) {
   background: none !important;
-  background-image: none !important;
 }
 
 .dnd5e2.sheet.actor.character :is(.level-badge, .ac-badge)::before,
 .window-app.dnd5e2.sheet.actor.character :is(.level-badge, .ac-badge)::before {
   border: 0 !important;
-  background:
-    radial-gradient(circle at 30% 18%, rgba(255, 255, 255, 0.32), transparent 18%),
-    radial-gradient(circle at 72% 78%, rgba(177, 96, 255, 0.3), transparent 30%),
-    linear-gradient(135deg, rgba(210, 238, 255, 0.42), rgba(65, 92, 150, 0.5) 34%, rgba(78, 46, 128, 0.54) 64%, rgba(18, 24, 48, 0.7)) !important;
   box-shadow:
     inset 0 7px 12px rgba(255, 255, 255, 0.14),
     inset 0 -12px 18px rgba(7, 10, 24, 0.46),
@@ -3062,10 +2793,6 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
   inset: 0;
   z-index: -1;
   border-radius: 0;
-  background:
-    linear-gradient(125deg, transparent 0 32%, rgba(255, 255, 255, 0.25) 33% 35%, transparent 36% 100%),
-    linear-gradient(30deg, transparent 0 60%, rgba(98, 214, 255, 0.22) 61% 63%, transparent 64% 100%),
-    url("/systems/dnd5e/ui/level-badge.webp") no-repeat center / contain !important;
   opacity: 1;
 }
 
@@ -3080,23 +2807,12 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
   inset: 0;
   z-index: -1;
   clip-path: none;
-  background:
-    linear-gradient(125deg, transparent 0 30%, rgba(255, 255, 255, 0.24) 31% 34%, transparent 35% 100%),
-    linear-gradient(30deg, transparent 0 62%, rgba(98, 214, 255, 0.22) 63% 65%, transparent 66% 100%),
-    url("/systems/dnd5e/ui/ac-badge.webp") no-repeat center / contain !important;
   opacity: 1;
 }
 
 .dnd5e2.sheet.actor.character .sheet-body .sidebar .card .stats .lozenges .lozenge::before,
 .window-app.dnd5e2.sheet.actor.character .sheet-body .sidebar .card .stats .lozenges .lozenge::before {
   border: 0 !important;
-  background:
-    radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.26), transparent 18%),
-    linear-gradient(135deg, rgba(210, 238, 255, 0.38), rgba(61, 86, 142, 0.5) 36%, rgba(87, 48, 135, 0.48) 66%, rgba(14, 18, 36, 0.72)) !important;
-  box-shadow:
-    inset 0 5px 10px rgba(255, 255, 255, 0.1),
-    inset 0 -7px 12px rgba(7, 10, 24, 0.42),
-    0 0 9px rgba(98, 214, 255, 0.18) !important;
 }
 
 .dnd5e2.sheet.actor.character .sheet-body .sidebar .card .stats .lozenges .lozenge::after,
@@ -3104,10 +2820,6 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
   inset: 0 0 0.55rem;
   z-index: -1;
   clip-path: none;
-  background:
-    linear-gradient(120deg, transparent 0 38%, rgba(255, 255, 255, 0.28) 39% 41%, transparent 42% 100%),
-    linear-gradient(28deg, transparent 0 62%, rgba(98, 214, 255, 0.2) 63% 65%, transparent 66% 100%),
-    url("/systems/dnd5e/ui/lozenge.svg") no-repeat top center / contain !important;
   opacity: 1;
 }
 
@@ -3141,25 +2853,6 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
     brightness(0.58)
     contrast(1.18)
     drop-shadow(0 0 4px rgba(98, 214, 255, 0.18));
-}
-
-.dnd5e2.sheet.actor.character .sheet-body .sidebar .card .stats .lozenges .lozenge::before,
-.window-app.dnd5e2.sheet.actor.character .sheet-body .sidebar .card .stats .lozenges .lozenge::before {
-  background:
-    radial-gradient(circle at 30% 20%, rgba(210, 238, 255, 0.2), transparent 18%),
-    linear-gradient(135deg, rgba(28, 66, 114, 0.58), rgba(12, 32, 72, 0.72) 38%, rgba(13, 25, 58, 0.8) 68%, rgba(5, 12, 32, 0.86)) !important;
-}
-
-.dnd5e2.sheet.actor.character .sheet-body .sidebar .card .stats .lozenges .lozenge::after,
-.window-app.dnd5e2.sheet.actor.character .sheet-body .sidebar .card .stats .lozenges .lozenge::after {
-  background: url("/systems/dnd5e/ui/lozenge.svg") no-repeat top center / contain !important;
-  filter:
-    sepia(1)
-    saturate(1.1)
-    hue-rotate(165deg)
-    brightness(0.55)
-    contrast(1.14)
-    drop-shadow(0 0 3px rgba(98, 214, 255, 0.16));
 }
 
 .dnd5e2.sheet.actor.character .sheet-body .sidebar .card .portrait,
@@ -3234,49 +2927,10 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
 }
 
 /* 0.1.57 - CSS-drawn astral sigils for ability backgrounds. */
-.dnd5e2.sheet.actor.character .ability-scores,
-.window-app.dnd5e2.sheet.actor.character .ability-scores {
-  position: relative !important;
-  isolation: isolate;
-}
 
 .dnd5e2.sheet.actor.character .ability-scores .ability-score,
 .window-app.dnd5e2.sheet.actor.character .ability-scores .ability-score {
   position: relative !important;
-}
-
-.dnd5e2.sheet.actor.character .ability-scores .ability-score::before,
-.window-app.dnd5e2.sheet.actor.character .ability-scores .ability-score::before {
-  background:
-    linear-gradient(145deg, rgba(150, 122, 58, 0.88), rgba(85, 65, 28, 0.9) 43%, rgba(168, 137, 72, 0.84) 58%, rgba(58, 44, 18, 0.92)) !important;
-  box-shadow:
-    0 0 0 1px rgba(5, 6, 14, 0.96),
-    0 0 0 2px rgba(157, 126, 63, 0.26),
-    0 0 7px rgba(98, 214, 255, 0.13) !important;
-}
-
-.dnd5e2.sheet.actor.character .ability-scores .ability-score::after,
-.window-app.dnd5e2.sheet.actor.character .ability-scores .ability-score::after {
-  background:
-    radial-gradient(circle at 50% 50%, transparent 0 24%, rgba(214, 235, 255, 0.3) 24.8% 26%, transparent 26.8% 38%, rgba(214, 235, 255, 0.21) 38.8% 39.8%, transparent 40.8%),
-    repeating-conic-gradient(from -6deg at 50% 50%, transparent 0 14deg, rgba(214, 235, 255, 0.19) 14.4deg 15.2deg, transparent 15.6deg 30deg),
-    conic-gradient(from 30deg at 50% 52%, transparent 0 58deg, rgba(214, 235, 255, 0.23) 58.4deg 60deg, transparent 60.4deg 118deg, rgba(157, 126, 63, 0.22) 118.4deg 120deg, transparent 120.4deg 178deg, rgba(214, 235, 255, 0.2) 178.4deg 180deg, transparent 180.4deg 238deg, rgba(157, 126, 63, 0.2) 238.4deg 240deg, transparent 240.4deg 298deg, rgba(214, 235, 255, 0.2) 298.4deg 300deg, transparent 300.4deg),
-    linear-gradient(33deg, transparent 24%, rgba(214, 235, 255, 0.24) 25% 26%, transparent 27% 73%, rgba(214, 235, 255, 0.15) 74% 75%, transparent 76%),
-    linear-gradient(147deg, transparent 26%, rgba(214, 235, 255, 0.2) 27% 28%, transparent 29% 71%, rgba(157, 126, 63, 0.18) 72% 73%, transparent 74%),
-    linear-gradient(90deg, transparent 10%, rgba(157, 126, 63, 0.32) 11% 19%, transparent 20% 80%, rgba(157, 126, 63, 0.32) 81% 89%, transparent 90%) 50% 97% / 100% 1px no-repeat,
-    linear-gradient(90deg, transparent 20%, rgba(98, 214, 255, 0.28) 21% 34%, transparent 35% 65%, rgba(98, 214, 255, 0.28) 66% 79%, transparent 80%) 50% 8% / 100% 1px no-repeat,
-    radial-gradient(circle at 50% 7%, rgba(157, 126, 63, 0.58) 0 1px, transparent 1.8px),
-    radial-gradient(circle at 86% 30%, rgba(98, 214, 255, 0.45) 0 0.9px, transparent 1.8px),
-    radial-gradient(circle at 74% 82%, rgba(177, 96, 255, 0.34) 0 0.9px, transparent 1.8px),
-    radial-gradient(circle at 26% 82%, rgba(98, 214, 255, 0.36) 0 0.9px, transparent 1.8px),
-    radial-gradient(circle at 14% 30%, rgba(157, 126, 63, 0.42) 0 0.9px, transparent 1.8px),
-    radial-gradient(circle at 46% 30%, rgba(170, 220, 255, 0.12), transparent 34%),
-    linear-gradient(145deg, rgba(20, 42, 78, 0.98), rgba(9, 20, 48, 0.99) 48%, rgba(5, 12, 32, 0.99)) !important;
-  box-shadow:
-    inset 0 0 0 1px rgba(157, 126, 63, 0.24),
-    inset 0 0 0 2px rgba(98, 214, 255, 0.1),
-    inset 0 0 11px rgba(10, 20, 44, 0.68),
-    0 0 6px rgba(98, 214, 255, 0.16) !important;
 }
 
 /* 0.1.58 - keep the dnd5e ability row layout intact. */
@@ -3306,24 +2960,10 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
 /* 0.1.59 - remove the lower ability number plaque so the star shape stays clean. */
 .dnd5e2.sheet.actor.character .ability-scores .ability-score .score,
 .window-app.dnd5e2.sheet.actor.character .ability-scores .ability-score .score {
-  width: auto !important;
-  min-width: 1.4rem;
-  height: auto !important;
   min-height: 1rem;
-  margin-top: -0.04rem !important;
-  transform: translate(0.24rem, 0.07rem);
-  border: 0 !important;
-  border-radius: 0 !important;
-  background: transparent !important;
   background-color: transparent !important;
   background-image: none !important;
-  box-shadow: none !important;
-  color: rgba(238, 246, 255, 0.96) !important;
   text-align: center;
-  text-shadow:
-    0 0 3px rgba(5, 8, 18, 0.95),
-    0 0 7px rgba(98, 214, 255, 0.34),
-    0 0 9px rgba(157, 126, 63, 0.18);
 }
 
 :where(:scope.spell-glow-custom-font) .dnd5e2.sheet.actor.character .ability-scores .ability-score .score,
@@ -3333,10 +2973,7 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
 
 .dnd5e2.sheet.actor.character .ability-scores .ability-score .score > input,
 .window-app.dnd5e2.sheet.actor.character .ability-scores .ability-score .score > input {
-  width: 1.55rem !important;
-  height: 1.15rem !important;
   border: 0 !important;
-  border-radius: 0 !important;
   background: transparent !important;
   box-shadow: none !important;
   text-align: center;
@@ -3378,8 +3015,6 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
 
 .dnd5e2.sheet.actor.character .ability-scores .ability-score .score > input,
 .window-app.dnd5e2.sheet.actor.character .ability-scores .ability-score .score > input {
-  width: 1.8rem !important;
-  height: 1.3rem !important;
   color: inherit !important;
 }
 
@@ -3583,39 +3218,18 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
   place-content: center;
   position: absolute;
   right: calc(var(--level-size) + var(--padding-right) - var(--size) / 2);
-  top: calc(var(--level-size) / 2 - var(--size) / 2 + 0.72rem);
   width: var(--size);
   height: var(--size);
   padding: 0 !important;
   border: 0 !important;
   background: transparent url("/systems/dnd5e/ui/inspiration.webp") no-repeat center / contain !important;
   box-shadow: none !important;
-  filter:
-    sepia(1)
-    saturate(1.1)
-    hue-rotate(165deg)
-    brightness(0.7)
-    contrast(1.12)
-    drop-shadow(0 2px 4px rgba(3, 8, 24, 0.72))
-    drop-shadow(0 0 5px rgba(98, 214, 255, 0.22)) !important;
 }
 
 .dnd5e2.sheet.actor.character .sheet-header > .right .inspiration::before,
 .window-app.dnd5e2.sheet.actor.character .sheet-header > .right .inspiration::before {
   content: none !important;
   display: none !important;
-}
-
-.dnd5e2.sheet.actor.character .sheet-header > .right .inspiration:hover,
-.window-app.dnd5e2.sheet.actor.character .sheet-header > .right .inspiration:hover {
-  filter:
-    sepia(1)
-    saturate(1.12)
-    hue-rotate(165deg)
-    brightness(0.86)
-    contrast(1.12)
-    drop-shadow(0 2px 4px rgba(3, 8, 24, 0.72))
-    drop-shadow(0 0 8px rgba(98, 214, 255, 0.38)) !important;
 }
 
 .dnd5e2.sheet.actor.character .sheet-header > .right .inspiration[aria-pressed="true"]::after,
@@ -3679,7 +3293,6 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
 /* 0.1.64 - make character sheet right-side tabs readable over busy maps. */
 .dnd5e2.sheet.actor.character.vertical-tabs nav.tabs.tabs-right,
 .window-app.dnd5e2.sheet.actor.character.vertical-tabs nav.tabs.tabs-right {
-  gap: 0.38rem;
   padding: 0.45rem 0.28rem;
   border-radius: 0 10px 10px 0;
   background:
@@ -3698,37 +3311,15 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
 
 .dnd5e2.sheet.actor.character.vertical-tabs nav.tabs.tabs-right > .item,
 .window-app.dnd5e2.sheet.actor.character.vertical-tabs nav.tabs.tabs-right > .item {
-  width: 2.45rem;
-  height: 2.25rem;
   margin-inline-start: 0 !important;
   padding-inline: 0 !important;
   justify-content: center;
   border-radius: 999px;
-  color: rgba(236, 245, 255, 0.92) !important;
-  --icon-fill: rgba(236, 245, 255, 0.92);
-  background:
-    radial-gradient(circle at 36% 28%, rgba(255, 255, 255, 0.24), transparent 20%),
-    linear-gradient(145deg, rgba(42, 72, 110, 0.58), rgba(12, 22, 48, 0.68)) !important;
-  box-shadow:
-    inset 0 0 0 1px rgba(98, 214, 255, 0.16),
-    inset 0 1px 0 rgba(238, 246, 255, 0.12),
-    0 0 0 1px rgba(4, 7, 18, 0.7),
-    0 0 8px rgba(98, 214, 255, 0.12) !important;
-  filter:
-    drop-shadow(0 1px 2px rgba(2, 4, 12, 0.86))
-    drop-shadow(0 0 4px rgba(98, 214, 255, 0.22));
 }
 
 .dnd5e2.sheet.actor.character.vertical-tabs nav.tabs.tabs-right > .item::after,
 .window-app.dnd5e2.sheet.actor.character.vertical-tabs nav.tabs.tabs-right > .item::after {
   inset: -0.12rem;
-  width: auto;
-  height: auto;
-  border-radius: inherit;
-  background:
-    radial-gradient(circle at 50% 50%, rgba(98, 214, 255, 0.18), transparent 64%),
-    conic-gradient(from 45deg, transparent 0 18%, rgba(98, 214, 255, 0.16) 19% 20%, transparent 21% 58%, rgba(177, 96, 255, 0.13) 59% 60%, transparent 61%) !important;
-  opacity: 0.18;
   transform: none;
 }
 
@@ -3763,7 +3354,6 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
 
 :where(:scope.spell-glow-custom-font) .dnd5e2.sheet.actor.character.vertical-tabs nav.tabs.tabs-right > .item::before,
 :where(:scope.spell-glow-custom-font) .window-app.dnd5e2.sheet.actor.character.vertical-tabs nav.tabs.tabs-right > .item::before {
-  font-size: 0.78rem;
   line-height: 1.1;
   letter-spacing: 0 !important;
 }
@@ -3771,21 +3361,6 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
 :where(:scope.spell-glow-custom-font) .dnd5e2.sheet.actor.character.vertical-tabs nav.tabs.tabs-right > .item::before,
 :where(:scope.spell-glow-custom-font) .window-app.dnd5e2.sheet.actor.character.vertical-tabs nav.tabs.tabs-right > .item::before {
   font-family: var(--spell-sheet-font) !important;
-}
-
-.dnd5e2.sheet.actor.character.vertical-tabs nav.tabs.tabs-right > .item:hover,
-.dnd5e2.sheet.actor.character.vertical-tabs nav.tabs.tabs-right > .item.active,
-.window-app.dnd5e2.sheet.actor.character.vertical-tabs nav.tabs.tabs-right > .item:hover,
-.window-app.dnd5e2.sheet.actor.character.vertical-tabs nav.tabs.tabs-right > .item.active {
-  background:
-    radial-gradient(circle at 38% 28%, rgba(255, 255, 255, 0.34), transparent 22%),
-    linear-gradient(145deg, rgba(68, 112, 160, 0.7), rgba(15, 30, 66, 0.78)) !important;
-  box-shadow:
-    inset 0 0 0 1px rgba(98, 214, 255, 0.34),
-    inset 0 1px 0 rgba(238, 246, 255, 0.18),
-    0 0 0 1px rgba(4, 7, 18, 0.7),
-    0 0 10px rgba(98, 214, 255, 0.42),
-    0 0 16px rgba(177, 96, 255, 0.22) !important;
 }
 
 .dnd5e2.sheet.actor.character.vertical-tabs nav.tabs.tabs-right > .item:hover::before,
@@ -4000,29 +3575,12 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
 
 .dnd5e2.sheet.actor.character .sheet-body filigree-box:is(.skills, .tools, .saves),
 .window-app.dnd5e2.sheet.actor.character .sheet-body filigree-box:is(.skills, .tools, .saves) {
-  overflow: visible;
-  border: 1px solid rgba(110, 174, 224, 0.26) !important;
-  border-radius: 10px !important;
-  background:
-    radial-gradient(circle at 12% 6%, rgba(134, 209, 255, 0.16), transparent 7rem),
-    radial-gradient(circle at 88% 92%, rgba(159, 112, 255, 0.13), transparent 8rem),
-    linear-gradient(118deg, rgba(255, 255, 255, 0.035), transparent 30%),
-    linear-gradient(180deg, rgba(18, 30, 55, 0.58), rgba(12, 17, 35, 0.68) 58%, rgba(8, 12, 27, 0.74)) !important;
-  box-shadow:
-    inset 0 1px 0 rgba(238, 246, 255, 0.12),
-    inset 0 0 0 1px rgba(255, 222, 134, 0.055),
-    0 0 0 1px rgba(3, 7, 18, 0.54),
-    0 8px 18px rgba(2, 4, 12, 0.22),
-    0 0 16px rgba(98, 214, 255, 0.12) !important;
   backdrop-filter: blur(2px) saturate(1.08);
   -webkit-backdrop-filter: blur(2px) saturate(1.08);
 }
 
 .dnd5e2.sheet.actor.character .sheet-body filigree-box:is(.skills, .tools, .saves)::before,
 .window-app.dnd5e2.sheet.actor.character .sheet-body filigree-box:is(.skills, .tools, .saves)::before {
-  inset: -1px;
-  z-index: -1;
-  border-radius: 11px;
   background:
     linear-gradient(135deg, rgba(98, 214, 255, 0.46), rgba(177, 96, 255, 0.2) 34%, rgba(255, 222, 134, 0.24) 63%, rgba(98, 214, 255, 0.12)) border-box;
   mask:
@@ -4033,39 +3591,15 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
     linear-gradient(#000 0 0);
   mask-composite: exclude;
   -webkit-mask-composite: xor;
-  padding: 1px;
-  opacity: 0.72;
-}
-
-.dnd5e2.sheet.actor.character .sheet-body filigree-box:is(.skills, .tools, .saves)::after,
-.window-app.dnd5e2.sheet.actor.character .sheet-body filigree-box:is(.skills, .tools, .saves)::after {
-  inset: 0.35rem;
-  z-index: -1;
-  border-radius: 8px;
-  background:
-    radial-gradient(circle at 16% 18%, rgba(238, 246, 255, 0.5) 0 0.8px, transparent 1.6px),
-    radial-gradient(circle at 82% 22%, rgba(98, 214, 255, 0.44) 0 0.8px, transparent 1.6px),
-    radial-gradient(circle at 72% 78%, rgba(177, 96, 255, 0.34) 0 0.8px, transparent 1.7px),
-    radial-gradient(circle at 28% 86%, rgba(255, 222, 134, 0.32) 0 0.8px, transparent 1.6px),
-    linear-gradient(120deg, transparent 0 18%, rgba(98, 214, 255, 0.05) 19% 20%, transparent 21% 62%, rgba(177, 96, 255, 0.045) 63% 64%, transparent 65%);
-  opacity: 0.64;
-  filter: drop-shadow(0 0 4px rgba(98, 214, 255, 0.18));
 }
 
 .dnd5e2.sheet.actor.character .sheet-body filigree-box:is(.skills, .tools, .saves) > h3,
 .window-app.dnd5e2.sheet.actor.character .sheet-body filigree-box:is(.skills, .tools, .saves) > h3 {
-  border-radius: 9px 9px 0 0;
-  background:
-    radial-gradient(circle at 50% 0%, rgba(238, 246, 255, 0.18), transparent 42%),
-    linear-gradient(90deg, transparent, rgba(98, 214, 255, 0.16) 18%, rgba(177, 96, 255, 0.1) 52%, rgba(255, 222, 134, 0.1) 78%, transparent) !important;
   color: rgba(236, 225, 190, 0.96) !important;
   text-shadow:
     0 1px 2px rgba(2, 4, 12, 0.92),
     0 0 5px rgba(98, 214, 255, 0.38),
     0 0 10px rgba(177, 96, 255, 0.22);
-  box-shadow:
-    inset 0 -1px 0 rgba(98, 214, 255, 0.14),
-    0 1px 0 rgba(255, 222, 134, 0.08) !important;
 }
 
 .dnd5e2.sheet.actor.character .sheet-body :is(.skills, .tools, .saves) > ul > li,
@@ -4088,7 +3622,6 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
   position: relative;
   isolation: isolate;
   border: 0 !important;
-  border-radius: 13px !important;
   background: transparent !important;
   box-shadow: none !important;
   filter: none !important;
@@ -4104,20 +3637,8 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
   inset: 0;
   z-index: 0;
   padding: 0;
-  border-radius: 13px;
   opacity: 1;
   pointer-events: none;
-  background:
-    radial-gradient(circle at 14% 10%, rgba(142, 220, 255, 0.18), transparent 5.5rem),
-    radial-gradient(circle at 92% 88%, rgba(169, 112, 255, 0.14), transparent 7rem),
-    linear-gradient(115deg, rgba(255, 255, 255, 0.055), transparent 25%),
-    linear-gradient(180deg, rgba(16, 31, 56, 0.62), rgba(11, 18, 39, 0.72) 54%, rgba(8, 12, 27, 0.78)) !important;
-  box-shadow:
-    inset 0 1px 0 rgba(238, 246, 255, 0.14),
-    inset 0 -1px 0 rgba(98, 214, 255, 0.09),
-    inset 0 0 22px rgba(98, 214, 255, 0.045),
-    0 10px 20px rgba(2, 4, 12, 0.2),
-    0 0 18px rgba(98, 214, 255, 0.11) !important;
   mask: none !important;
   -webkit-mask: none !important;
 }
@@ -4127,10 +3648,7 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
   content: "";
   display: block !important;
   position: absolute;
-  border-radius: 13px;
-  padding: 1px;
   pointer-events: none;
-  opacity: 0.96;
   background:
     radial-gradient(circle at 13% 16%, rgba(238, 246, 255, 0.55) 0 0.8px, transparent 1.7px),
     radial-gradient(circle at 84% 22%, rgba(98, 214, 255, 0.42) 0 0.8px, transparent 1.6px),
@@ -4144,9 +3662,6 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
     linear-gradient(#000 0 0);
   mask-composite: exclude;
   -webkit-mask-composite: xor;
-  box-shadow:
-    0 0 10px rgba(98, 214, 255, 0.14),
-    inset 0 0 12px rgba(177, 96, 255, 0.08) !important;
 }
 
 .dnd5e2.sheet.actor.character .sheet-body filigree-box:is(.skills, .tools, .saves) > :is(h3, ul, button),
@@ -4161,17 +3676,9 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
   padding: 0.7rem 1rem 0.42rem;
   border: 0 !important;
   border-radius: 13px 13px 0 0;
-  background:
-    linear-gradient(90deg, transparent, rgba(98, 214, 255, 0.13) 18%, rgba(177, 96, 255, 0.1) 52%, rgba(255, 222, 134, 0.09) 78%, transparent),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.01)) !important;
   box-shadow:
     inset 0 -1px 0 rgba(98, 214, 255, 0.13),
     0 1px 0 rgba(255, 222, 134, 0.06) !important;
-}
-
-.dnd5e2.sheet.actor.character .sheet-body :is(.skills, .tools, .saves) > ul,
-.window-app.dnd5e2.sheet.actor.character .sheet-body :is(.skills, .tools, .saves) > ul {
-  padding-inline: 0.82rem !important;
 }
 
 /* 0.1.69 - ornate arcane linework for the custom character panels. */
@@ -4282,7 +3789,6 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
 
 .dnd5e2.sheet.item .sheet-header,
 .window-app.dnd5e2.sheet.item .sheet-header {
-  display: flex !important;
   flex-direction: row !important;
   justify-content: normal !important;
   gap: 8px !important;
@@ -4314,7 +3820,6 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
 .dnd5e2.sheet.item .sheet-header > .right,
 .window-app.dnd5e2.sheet.item .sheet-header > .right {
   flex: 0 0 96px !important;
-  margin-left: auto !important;
   display: flex !important;
   flex-direction: column !important;
   align-items: flex-end !important;
@@ -4386,157 +3891,13 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
 }
 
 /* 0.1.71 - compass-star ability score crystals. */
-.dnd5e2.sheet.actor.character .ability-scores .ability-score,
-.window-app.dnd5e2.sheet.actor.character .ability-scores .ability-score {
-  filter:
-    drop-shadow(0 4px 5px rgba(2, 4, 12, 0.6))
-    drop-shadow(0 0 6px rgba(98, 214, 255, 0.2)) !important;
-}
 
 .dnd5e2.sheet.actor.character .ability-scores .ability-score::before,
 .window-app.dnd5e2.sheet.actor.character .ability-scores .ability-score::before {
-  inset: -0.78rem -0.6rem -0.42rem !important;
-  background:
-    linear-gradient(135deg, rgba(205, 174, 100, 0.92), rgba(92, 70, 28, 0.96) 38%, rgba(185, 146, 73, 0.78) 58%, rgba(43, 34, 18, 0.92)) !important;
-  clip-path: polygon(
-    50% 0%,
-    58% 34%,
-    84% 9%,
-    66% 40%,
-    100% 50%,
-    66% 60%,
-    84% 91%,
-    58% 66%,
-    50% 100%,
-    42% 66%,
-    16% 91%,
-    34% 60%,
-    0% 50%,
-    34% 40%,
-    16% 9%,
-    42% 34%
-  ) !important;
-  box-shadow:
-    0 0 0 1px rgba(2, 4, 12, 0.92),
-    0 0 7px rgba(173, 137, 65, 0.22),
-    0 0 12px rgba(98, 214, 255, 0.12) !important;
   transform: scaleX(1.02);
 }
 
-.dnd5e2.sheet.actor.character .ability-scores .ability-score::after,
-.window-app.dnd5e2.sheet.actor.character .ability-scores .ability-score::after {
-  inset: -0.68rem -0.5rem -0.32rem !important;
-  background:
-    radial-gradient(circle at 50% 48%, rgba(235, 248, 255, 0.24) 0 7%, transparent 8%),
-    conic-gradient(from 45deg at 50% 50%, transparent 0 8deg, rgba(224, 241, 255, 0.32) 9deg 11deg, transparent 12deg 80deg, rgba(157, 126, 63, 0.22) 81deg 83deg, transparent 84deg 170deg, rgba(224, 241, 255, 0.24) 171deg 173deg, transparent 174deg 260deg, rgba(157, 126, 63, 0.18) 261deg 263deg, transparent 264deg 360deg),
-    linear-gradient(90deg, transparent 8%, rgba(157, 126, 63, 0.34) 9% 18%, transparent 19% 81%, rgba(157, 126, 63, 0.34) 82% 91%, transparent 92%) 50% 50% / 100% 1px no-repeat,
-    linear-gradient(0deg, transparent 7%, rgba(98, 214, 255, 0.2) 8% 20%, transparent 21% 79%, rgba(98, 214, 255, 0.18) 80% 92%, transparent 93%) 50% 50% / 1px 100% no-repeat,
-    radial-gradient(circle at 50% 4%, rgba(215, 185, 112, 0.62) 0 1px, transparent 2px),
-    radial-gradient(circle at 96% 50%, rgba(98, 214, 255, 0.48) 0 1px, transparent 2px),
-    radial-gradient(circle at 50% 96%, rgba(177, 96, 255, 0.38) 0 1px, transparent 2px),
-    radial-gradient(circle at 4% 50%, rgba(98, 214, 255, 0.44) 0 1px, transparent 2px),
-    linear-gradient(145deg, rgba(24, 54, 92, 0.98), rgba(8, 21, 52, 0.99) 46%, rgba(5, 11, 30, 0.99)) !important;
-  clip-path: polygon(
-    50% 0%,
-    57% 35%,
-    80% 14%,
-    64% 42%,
-    94% 50%,
-    64% 58%,
-    80% 86%,
-    57% 65%,
-    50% 100%,
-    43% 65%,
-    20% 86%,
-    36% 58%,
-    6% 50%,
-    36% 42%,
-    20% 14%,
-    43% 35%
-  ) !important;
-  box-shadow:
-    inset 0 0 0 1px rgba(157, 126, 63, 0.28),
-    inset 0 0 0 2px rgba(98, 214, 255, 0.12),
-    inset 0 0 10px rgba(5, 12, 32, 0.74),
-    0 0 7px rgba(98, 214, 255, 0.16) !important;
-  filter:
-    drop-shadow(0 0 2px rgba(173, 137, 65, 0.22))
-    drop-shadow(0 0 5px rgba(98, 214, 255, 0.16)) !important;
-}
-
 /* 0.1.77 - thinner gold outline with small secondary points in the star notches. */
-.dnd5e2.sheet.actor.character .ability-scores .ability-score::before,
-.window-app.dnd5e2.sheet.actor.character .ability-scores .ability-score::before {
-  inset: -0.5rem -0.38rem -0.23rem !important;
-  background:
-    linear-gradient(145deg, rgba(178, 142, 76, 0.86), rgba(70, 53, 24, 0.95) 42%, rgba(151, 114, 57, 0.74) 64%, rgba(31, 25, 15, 0.94)) !important;
-  clip-path: polygon(
-    50% 0%,
-    58% 30%,
-    62% 23%,
-    66% 30%,
-    94% 24%,
-    72% 46%,
-    82% 50%,
-    72% 54%,
-    94% 76%,
-    66% 70%,
-    62% 77%,
-    58% 70%,
-    50% 100%,
-    42% 70%,
-    38% 77%,
-    34% 70%,
-    6% 76%,
-    28% 54%,
-    18% 50%,
-    28% 46%,
-    6% 24%,
-    34% 30%,
-    38% 23%,
-    42% 30%
-  ) !important;
-  box-shadow:
-    0 0 0 1px rgba(2, 4, 12, 0.82),
-    0 0 4px rgba(173, 137, 65, 0.14),
-    0 0 8px rgba(98, 214, 255, 0.09) !important;
-}
-
-.dnd5e2.sheet.actor.character .ability-scores .ability-score::after,
-.window-app.dnd5e2.sheet.actor.character .ability-scores .ability-score::after {
-  inset: -0.45rem -0.33rem -0.18rem !important;
-  clip-path: polygon(
-    50% 5%,
-    58% 33%,
-    61% 28%,
-    64% 33%,
-    88% 29%,
-    69% 47%,
-    76% 50%,
-    69% 53%,
-    88% 71%,
-    64% 67%,
-    61% 72%,
-    58% 67%,
-    50% 95%,
-    42% 67%,
-    39% 72%,
-    36% 67%,
-    12% 71%,
-    31% 53%,
-    24% 50%,
-    31% 47%,
-    12% 29%,
-    36% 33%,
-    39% 28%,
-    42% 33%
-  ) !important;
-  box-shadow:
-    inset 0 0 0 1px rgba(143, 112, 57, 0.2),
-    inset 0 0 0 2px rgba(98, 214, 255, 0.09),
-    inset 0 0 10px rgba(5, 12, 32, 0.72),
-    0 0 5px rgba(98, 214, 255, 0.13) !important;
-}
 
 /* 0.1.114 - keep the tools proficiency header cog out of the row controls. */
 .dnd5e2.sheet.actor.character .sheet-body filigree-box.tools > button.trait-selector.config-button[data-trait="tool"],
@@ -4578,7 +3939,6 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
   column-gap: 0.34rem !important;
   align-items: center !important;
   padding-inline: 0.25rem !important;
-  overflow: visible !important;
 }
 
 .dnd5e2.sheet.actor.character .sheet-body filigree-box.tools > ul > li > :is(.ability, select.ability),
@@ -5338,69 +4698,11 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
 
 .dnd5e2.sheet.actor.character .ability-scores .ability-score::before,
 .window-app.dnd5e2.sheet.actor.character .ability-scores .ability-score::before {
-  inset: -0.55rem -0.42rem -0.26rem !important;
-  border-radius: 0 !important;
   opacity: 0.96;
-  background:
-    linear-gradient(145deg, rgba(190, 154, 82, 0.9), rgba(91, 68, 27, 0.98) 42%, rgba(173, 132, 62, 0.78) 62%, rgba(45, 33, 15, 0.94)) !important;
-  clip-path: polygon(
-    50% 0%,
-    62% 30%,
-    94% 24%,
-    74% 50%,
-    94% 76%,
-    62% 70%,
-    50% 100%,
-    38% 70%,
-    6% 76%,
-    26% 50%,
-    6% 24%,
-    38% 30%
-  ) !important;
-  box-shadow:
-    0 0 0 1px rgba(2, 4, 12, 0.92),
-    0 0 6px rgba(173, 137, 65, 0.18),
-    0 0 10px rgba(98, 214, 255, 0.1) !important;
-  transform: none !important;
 }
 
 .dnd5e2.sheet.actor.character .ability-scores .ability-score::after,
 .window-app.dnd5e2.sheet.actor.character .ability-scores .ability-score::after {
-  inset: -0.47rem -0.34rem -0.18rem !important;
-  opacity: 1 !important;
-  background:
-    radial-gradient(circle at 50% 40%, rgba(235, 248, 255, 0.2) 0 10%, transparent 11%),
-    linear-gradient(90deg, transparent 12%, rgba(157, 126, 63, 0.32) 13% 24%, transparent 25% 75%, rgba(157, 126, 63, 0.32) 76% 87%, transparent 88%) 50% 50% / 100% 1px no-repeat,
-    linear-gradient(60deg, transparent 24%, rgba(98, 214, 255, 0.18) 25% 26%, transparent 27% 73%, rgba(98, 214, 255, 0.13) 74% 75%, transparent 76%),
-    linear-gradient(120deg, transparent 24%, rgba(98, 214, 255, 0.16) 25% 26%, transparent 27% 73%, rgba(157, 126, 63, 0.14) 74% 75%, transparent 76%),
-    radial-gradient(circle at 50% 8%, rgba(202, 170, 96, 0.6) 0 1px, transparent 1.9px),
-    radial-gradient(circle at 86% 28%, rgba(98, 214, 255, 0.42) 0 0.9px, transparent 1.8px),
-    radial-gradient(circle at 74% 82%, rgba(177, 96, 255, 0.32) 0 0.9px, transparent 1.8px),
-    radial-gradient(circle at 26% 82%, rgba(98, 214, 255, 0.34) 0 0.9px, transparent 1.8px),
-    radial-gradient(circle at 14% 28%, rgba(157, 126, 63, 0.44) 0 0.9px, transparent 1.8px),
-    linear-gradient(145deg, rgba(24, 53, 91, 0.98), rgba(8, 20, 50, 0.99) 48%, rgba(5, 11, 30, 0.99)) !important;
-  clip-path: polygon(
-    50% 4%,
-    60% 32%,
-    89% 27%,
-    70% 50%,
-    89% 73%,
-    60% 68%,
-    50% 96%,
-    40% 68%,
-    11% 73%,
-    30% 50%,
-    11% 27%,
-    40% 32%
-  ) !important;
-  box-shadow:
-    inset 0 0 0 1px rgba(157, 126, 63, 0.26),
-    inset 0 0 0 2px rgba(98, 214, 255, 0.1),
-    inset 0 0 10px rgba(5, 12, 32, 0.72),
-    0 0 6px rgba(98, 214, 255, 0.14) !important;
-  filter:
-    drop-shadow(0 0 2px rgba(173, 137, 65, 0.18))
-    drop-shadow(0 0 4px rgba(98, 214, 255, 0.14)) !important;
   animation: spell-ability-motes 5.6s ease-in-out infinite alternate;
 }
 

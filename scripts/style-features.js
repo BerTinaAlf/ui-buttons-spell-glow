@@ -76,7 +76,6 @@ const SpellGlowStyles = (() => {
   }
 
   function isSupportedTemplate(template) {
-    if (typeof template !== "string") return false;
     const path = template.replace(/^\/+/, "");
     return path.startsWith("templates/")
       || path.startsWith("systems/dnd5e/")
@@ -91,6 +90,8 @@ const SpellGlowStyles = (() => {
   }
 
   function supportsApplication(app, templates) {
+    const title = app.options?.window?.title;
+    if (typeof title === "string" && title.startsWith("simple-quest.")) return false;
     return templates.length
       ? templates.every(isSupportedTemplate)
       : app.constructor === foundry.applications.api?.DialogV2;

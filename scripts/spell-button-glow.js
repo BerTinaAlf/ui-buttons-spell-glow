@@ -530,34 +530,15 @@
 })();
 
 const SPELL_BUTTON_SELECTOR = [
-  "button:not(#heartbeat-button):not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.actor button:is(.inspiration, .death-save, .pip)):not(.radio-button)",
+  "button:not(#heartbeat-button)",
   ".button",
   ".control-tool",
   ".scene-control",
   ".playlist-control",
-  ".directory .action-buttons button",
-  ".sheet-footer button",
-  ".dialog-buttons button",
-  ".form-footer button",
   ".tabs .item"
 ].join(",");
+const castingTimers = new WeakMap();
 
-Hooks.on("preRenderApplicationV2", (app, _context, options) => {
-  if (!options.isFirstRender || !game.modules.get("simple-quest")?.active) return;
-
-  const templateRoot = "modules/simple-quest/";
-  const usesQuestTemplate = Object.values(app.constructor.PARTS ?? {}).some(({ template }) => (
-    typeof template === "string" && template.startsWith(templateRoot)
-  ));
-  const title = app.options.window?.title;
-  const usesQuestTitle = typeof title === "string" && title.startsWith("simple-quest.");
-  const classes = app.options.classes;
-  if ((usesQuestTemplate || usesQuestTitle) && !classes.includes(UNSTYLED_SHEET_CLASS)) classes.push(UNSTYLED_SHEET_CLASS);
-});
-Hooks.on("renderTabConfig", (app, html) => {
-  const template = app.options.template;
-  if (typeof template === "string" && template.startsWith("modules/simple-quest/")) html.addClass(UNSTYLED_SHEET_CLASS);
-});
 Hooks.on("renderActorSheetV2", (_sheet, html) => {
   if (!html.matches(".dnd5e2.sheet.actor") || !SpellGlowStyles.isStyled(html)) return;
 
@@ -592,18 +573,22 @@ function createSpellMistBurst(button) {
 document.addEventListener(
   "click",
   (event) => {
-    const button = event.target.closest(SPELL_BUTTON_SELECTOR);
+    const button = event.target.closest?.(SPELL_BUTTON_SELECTOR);
 
     if (!button || !SpellGlowStyles.isStyled(button)) return;
+    if (getComputedStyle(button).getPropertyValue("--spell-button-glow").trim() !== "1") return;
 
+    window.clearTimeout(castingTimers.get(button));
     button.classList.remove("spell-casting");
     void button.offsetWidth;
     button.classList.add("spell-casting");
     createSpellMistBurst(button);
 
-    window.setTimeout(() => {
+    const timeout = window.setTimeout(() => {
       button.classList.remove("spell-casting");
+      castingTimers.delete(button);
     }, 680);
+    castingTimers.set(button, timeout);
   },
   true
 );
