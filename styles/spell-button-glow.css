@@ -377,7 +377,6 @@ textarea:not(:is(#ib-hud-layer textarea, #ib-action-root textarea, #ib-sub-menu-
 .application .window-header,
 .window-app .window-header,
 .directory-header,
-.sheet-header,
 .dialog .window-header {
   background:
     linear-gradient(90deg, rgba(44, 48, 76, 0.22), rgba(72, 54, 108, 0.2), rgba(36, 42, 70, 0.22)) !important;
@@ -538,7 +537,8 @@ textarea:not(:is(#ib-hud-layer textarea, #ib-action-root textarea, #ib-sub-menu-
   -webkit-backdrop-filter: blur(8px);
 }
 
-.dnd5e2.sheet.actor .inventory-element > section.currency > label > i.currency {
+/* Keep coin icons above the input's backdrop filter. */
+.dnd5e2 section.currency > label > i.currency {
   z-index: 1;
 }
 
@@ -1138,7 +1138,9 @@ textarea:not(:is(#ib-hud-layer textarea, #ib-action-root textarea, #ib-sub-menu-
     inset 0 1px 0 rgba(238, 246, 255, 0.18) !important;
 }
 
-button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-container button, .sah-portrait-gallery button, .sah-portrait-picker button)):not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.actor button:is(.inspiration, .death-save, .pip)):not(.radio-button),
+button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-container button, .sah-portrait-gallery button, .sah-portrait-picker button)):not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.actor button:is(.inspiration, .death-save, .pip, :where(.vehicle) :is(.sidebar-collapser, .create-child))):not(.radio-button):not(
+  :where(.dnd5e2.sheet.actor.encounter .inventory-element .item-controls > .item-control)
+),
 .button,
 .control-tool,
 .scene-control,
@@ -2194,6 +2196,8 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
 }
 
 .dnd5e2.sheet.actor.npc .tab :is(.items-list > .items-section.card, .spellcasting.card),
+.dnd5e2.sheet.actor.group .tab[data-tab="members"] menu.members .member > .stats,
+.dnd5e2.sheet.actor.encounter .tab[data-tab="members"] .member > .vitals.card,
 .dnd5e2.sheet.item .item-descriptions > .description.card,
 .dnd5e2.sheet.item .tab.description.editing {
   background-color: rgb(var(--spell-card-rgb) / 0.88) !important;
@@ -5217,18 +5221,16 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
 }
 
 /* 0.2.12 - restore native create button placement and item activity controls. */
-.dnd5e2.sheet:is(.item, .actor):not(.minimized) .window-content,
-.window-app.dnd5e2.sheet:is(.item, .actor):not(.minimized) .window-content,
-.application.dnd5e2.sheet:is(.item, .actor):not(.minimized) .window-content {
+.dnd5e2.sheet:is(.item, .actor):not(.minimized, .vehicle) .window-content,
+.window-app.dnd5e2.sheet:is(.item, .actor):not(.minimized, .vehicle) .window-content,
+.application.dnd5e2.sheet:is(.item, .actor):not(.minimized, .vehicle) .window-content {
   position: relative !important;
 }
 
-.dnd5e2.sheet:is(.item, .actor) .window-content > .create-child,
-.window-app.dnd5e2.sheet:is(.item, .actor) .window-content > .create-child,
-.application.dnd5e2.sheet:is(.item, .actor) .window-content > .create-child,
-.dnd5e2.sheet:is(.item, .actor) form:is(.tab-inventory, .tab-features, .tab-spells, .tab-effects, .tab-advancement, .tab-activities, .tab-crew) > .create-child,
-.window-app.dnd5e2.sheet:is(.item, .actor) form:is(.tab-inventory, .tab-features, .tab-spells, .tab-effects, .tab-advancement, .tab-activities, .tab-crew) > .create-child,
-.application.dnd5e2.sheet:is(.item, .actor) form:is(.tab-inventory, .tab-features, .tab-spells, .tab-effects, .tab-advancement, .tab-activities, .tab-crew) > .create-child {
+.dnd5e2.sheet:is(.item, .actor):where(:not(.vehicle)) .window-content > .create-child,
+:is(.window-app, .application).dnd5e2.sheet:is(.item, .actor):where(:not(.vehicle)) .window-content > .create-child,
+.dnd5e2.sheet:is(.item, .actor):where(:not(.vehicle)) form:is(.tab-inventory, .tab-features, .tab-spells, .tab-effects, .tab-advancement, .tab-activities, .tab-crew) > .create-child,
+:is(.window-app, .application).dnd5e2.sheet:is(.item, .actor):where(:not(.vehicle)) form:is(.tab-inventory, .tab-features, .tab-spells, .tab-effects, .tab-advancement, .tab-activities, .tab-crew) > .create-child {
   position: absolute !important;
   inset: auto 16px 16px auto !important;
   width: 28px !important;
@@ -5242,15 +5244,13 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
   transform: none !important;
 }
 
-.dnd5e2.sheet.actor .inventory-element .bottom.with-child,
-.window-app.dnd5e2.sheet.actor .inventory-element .bottom.with-child,
-.application.dnd5e2.sheet.actor .inventory-element .bottom.with-child {
+.dnd5e2.sheet.actor:where(:not(.vehicle)) .inventory-element .bottom.with-child,
+:is(.window-app, .application).dnd5e2.sheet.actor:where(:not(.vehicle)) .inventory-element .bottom.with-child {
   justify-content: flex-end !important;
 }
 
-.dnd5e2.sheet.actor .inventory-element .bottom.with-child .create-child,
-.window-app.dnd5e2.sheet.actor .inventory-element .bottom.with-child .create-child,
-.application.dnd5e2.sheet.actor .inventory-element .bottom.with-child .create-child {
+.dnd5e2.sheet.actor:where(:not(.vehicle)) .inventory-element .bottom.with-child .create-child,
+:is(.window-app, .application).dnd5e2.sheet.actor:where(:not(.vehicle)) .inventory-element .bottom.with-child .create-child {
   position: relative !important;
   inset: unset !important;
   flex: 0 0 28px !important;
@@ -5752,9 +5752,14 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
 .dnd5e2.sheet.actor.npc.vertical-tabs nav.tabs.tabs-right,
 .window-app.dnd5e2.sheet.actor.npc.vertical-tabs nav.tabs.tabs-right,
 .application.dnd5e2.sheet.actor.npc.vertical-tabs nav.tabs.tabs-right {
+  top: calc(var(--dnd5e-sheet-header-height) + 1rem) !important;
+}
+
+.dnd5e2.sheet.actor:is(.npc, .vehicle).vertical-tabs nav.tabs.tabs-right,
+.window-app.dnd5e2.sheet.actor:is(.npc, .vehicle).vertical-tabs nav.tabs.tabs-right,
+.application.dnd5e2.sheet.actor:is(.npc, .vehicle).vertical-tabs nav.tabs.tabs-right {
   left: 100% !important;
   right: auto !important;
-  top: calc(var(--dnd5e-sheet-header-height) + 1rem) !important;
   z-index: 4 !important;
   contain: none !important;
   gap: 0.42rem !important;
@@ -5775,9 +5780,9 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
   overflow: visible !important;
 }
 
-.dnd5e2.sheet.actor.npc.vertical-tabs nav.tabs.tabs-right > .item,
-.window-app.dnd5e2.sheet.actor.npc.vertical-tabs nav.tabs.tabs-right > .item,
-.application.dnd5e2.sheet.actor.npc.vertical-tabs nav.tabs.tabs-right > .item {
+.dnd5e2.sheet.actor:is(.npc, .vehicle).vertical-tabs nav.tabs.tabs-right > .item,
+.window-app.dnd5e2.sheet.actor:is(.npc, .vehicle).vertical-tabs nav.tabs.tabs-right > .item,
+.application.dnd5e2.sheet.actor:is(.npc, .vehicle).vertical-tabs nav.tabs.tabs-right > .item {
   width: 2.18rem !important;
   height: 2.08rem !important;
   margin-inline-start: 0 !important;
@@ -5794,16 +5799,16 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
     drop-shadow(0 0 4px rgba(98, 214, 255, 0.24)) !important;
 }
 
-.dnd5e2.sheet.actor.npc.vertical-tabs nav.tabs.tabs-right > .item > :is(i, dnd5e-icon, svg),
-.window-app.dnd5e2.sheet.actor.npc.vertical-tabs nav.tabs.tabs-right > .item > :is(i, dnd5e-icon, svg),
-.application.dnd5e2.sheet.actor.npc.vertical-tabs nav.tabs.tabs-right > .item > :is(i, dnd5e-icon, svg) {
+.dnd5e2.sheet.actor:is(.npc, .vehicle).vertical-tabs nav.tabs.tabs-right > .item > :is(i, dnd5e-icon, svg),
+.window-app.dnd5e2.sheet.actor:is(.npc, .vehicle).vertical-tabs nav.tabs.tabs-right > .item > :is(i, dnd5e-icon, svg),
+.application.dnd5e2.sheet.actor:is(.npc, .vehicle).vertical-tabs nav.tabs.tabs-right > .item > :is(i, dnd5e-icon, svg) {
   position: relative;
   z-index: 2;
 }
 
-.dnd5e2.sheet.actor.npc.vertical-tabs nav.tabs.tabs-right > .item::after,
-.window-app.dnd5e2.sheet.actor.npc.vertical-tabs nav.tabs.tabs-right > .item::after,
-.application.dnd5e2.sheet.actor.npc.vertical-tabs nav.tabs.tabs-right > .item::after {
+.dnd5e2.sheet.actor:is(.npc, .vehicle).vertical-tabs nav.tabs.tabs-right > .item::after,
+.window-app.dnd5e2.sheet.actor:is(.npc, .vehicle).vertical-tabs nav.tabs.tabs-right > .item::after,
+.application.dnd5e2.sheet.actor:is(.npc, .vehicle).vertical-tabs nav.tabs.tabs-right > .item::after {
   content: "";
   position: absolute;
   left: 50%;
@@ -5827,12 +5832,12 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
   filter: blur(0.1px);
 }
 
-.dnd5e2.sheet.actor.npc.vertical-tabs nav.tabs.tabs-right > .item:hover,
-.dnd5e2.sheet.actor.npc.vertical-tabs nav.tabs.tabs-right > .item.active,
-.window-app.dnd5e2.sheet.actor.npc.vertical-tabs nav.tabs.tabs-right > .item:hover,
-.window-app.dnd5e2.sheet.actor.npc.vertical-tabs nav.tabs.tabs-right > .item.active,
-.application.dnd5e2.sheet.actor.npc.vertical-tabs nav.tabs.tabs-right > .item:hover,
-.application.dnd5e2.sheet.actor.npc.vertical-tabs nav.tabs.tabs-right > .item.active {
+.dnd5e2.sheet.actor:is(.npc, .vehicle).vertical-tabs nav.tabs.tabs-right > .item:hover,
+.dnd5e2.sheet.actor:is(.npc, .vehicle).vertical-tabs nav.tabs.tabs-right > .item.active,
+.window-app.dnd5e2.sheet.actor:is(.npc, .vehicle).vertical-tabs nav.tabs.tabs-right > .item:hover,
+.window-app.dnd5e2.sheet.actor:is(.npc, .vehicle).vertical-tabs nav.tabs.tabs-right > .item.active,
+.application.dnd5e2.sheet.actor:is(.npc, .vehicle).vertical-tabs nav.tabs.tabs-right > .item:hover,
+.application.dnd5e2.sheet.actor:is(.npc, .vehicle).vertical-tabs nav.tabs.tabs-right > .item.active {
   color: #ffffff !important;
   --icon-fill: #ffffff;
   background: transparent !important;
@@ -5843,12 +5848,12 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
     drop-shadow(0 0 11px rgba(177, 96, 255, 0.28)) !important;
 }
 
-.dnd5e2.sheet.actor.npc.vertical-tabs nav.tabs.tabs-right > .item:hover::after,
-.dnd5e2.sheet.actor.npc.vertical-tabs nav.tabs.tabs-right > .item.active::after,
-.window-app.dnd5e2.sheet.actor.npc.vertical-tabs nav.tabs.tabs-right > .item:hover::after,
-.window-app.dnd5e2.sheet.actor.npc.vertical-tabs nav.tabs.tabs-right > .item.active::after,
-.application.dnd5e2.sheet.actor.npc.vertical-tabs nav.tabs.tabs-right > .item:hover::after,
-.application.dnd5e2.sheet.actor.npc.vertical-tabs nav.tabs.tabs-right > .item.active::after {
+.dnd5e2.sheet.actor:is(.npc, .vehicle).vertical-tabs nav.tabs.tabs-right > .item:hover::after,
+.dnd5e2.sheet.actor:is(.npc, .vehicle).vertical-tabs nav.tabs.tabs-right > .item.active::after,
+.window-app.dnd5e2.sheet.actor:is(.npc, .vehicle).vertical-tabs nav.tabs.tabs-right > .item:hover::after,
+.window-app.dnd5e2.sheet.actor:is(.npc, .vehicle).vertical-tabs nav.tabs.tabs-right > .item.active::after,
+.application.dnd5e2.sheet.actor:is(.npc, .vehicle).vertical-tabs nav.tabs.tabs-right > .item:hover::after,
+.application.dnd5e2.sheet.actor:is(.npc, .vehicle).vertical-tabs nav.tabs.tabs-right > .item.active::after {
   width: 1.96rem;
   height: 0.52rem;
   opacity: 1;
