@@ -256,6 +256,11 @@ textarea:not(:is(#ib-hud-layer textarea, #ib-action-root textarea, #ib-sub-menu-
   gap: 0.35rem;
 }
 
+/* Filepicker Plus hides the window header when the picker is docked in the sidebar. */
+#filepicker-tab #file-picker > .window-header {
+  display: none !important;
+}
+
 .window-header .window-title,
 .app .window-header .window-title,
 .application .window-header .window-title,
