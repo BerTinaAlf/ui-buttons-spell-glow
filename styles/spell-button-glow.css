@@ -6,23 +6,12 @@
   font-display: swap;
 }
 
-/* Scrollbar thumbs use the same color across the active game interface. */
-:root.spell-glow-any-enabled,
-:root.spell-glow-any-enabled * {
-  scrollbar-color: #929dc2 var(--color-scrollbar-track, transparent) !important;
-}
-
-@supports not (scrollbar-color: red transparent) {
-  :root.spell-glow-any-enabled::-webkit-scrollbar-thumb,
-  :root.spell-glow-any-enabled ::-webkit-scrollbar-thumb {
-    background: #929dc2 !important;
-  }
-}
-
 /* Sheets and module windows with their own visual styles are outside the module's scope. */
 @scope (:root.spell-glow-any-enabled) to (
+  body > :not(#interface, #ui, #ui-middle, .spell-glow-surface, .spell-cast-mist-burst),
   .spell-glow-feature-disabled,
   .spell-glow-unstyled-sheet,
+  .spell-glow-external-application,
   #simple-quest,
   [id^="simple-quest-"],
   #sq-timeline,
@@ -45,18 +34,27 @@
   --spell-volume-fill: #929dc2;
 }
 
-input:not(:is(#ib-hud-layer input, #ib-action-root input, #ib-sub-menu-container input, .sah-portrait-gallery input, .sah-portrait-picker input)),
-select:not(:is(#ib-hud-layer select, #ib-action-root select, #ib-sub-menu-container select, .sah-portrait-gallery select, .sah-portrait-picker select)),
-textarea:not(:is(#ib-hud-layer textarea, #ib-action-root textarea, #ib-sub-menu-container textarea, .sah-portrait-gallery textarea, .sah-portrait-picker textarea)),
-.app,
-.application,
-.window-app,
-.dialog,
-.sheet,
-.sidebar-popout,
-.journal-entry,
-.chat-message {
-  font-family: "HuiwenMingchao", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", sans-serif !important;
+:scope.spell-glow-custom-font {
+  --spell-interface-font: "HuiwenMingchao", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  --spell-sheet-font: "HuiwenMingchao", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Serif SC", serif;
+}
+
+/* Scrollbar thumbs share a color within the themed interface. */
+:is(.spell-glow-surface, .spell-glow-surface *) {
+  scrollbar-color: #929dc2 var(--color-scrollbar-track, transparent) !important;
+}
+
+@supports not (scrollbar-color: red transparent) {
+  :is(.spell-glow-surface, .spell-glow-surface *)::-webkit-scrollbar-thumb {
+    background: #929dc2 !important;
+  }
+}
+
+:where(:scope.spell-glow-custom-font) input:not(:is(#ib-hud-layer input, #ib-action-root input, #ib-sub-menu-container input, .sah-portrait-gallery input, .sah-portrait-picker input)),
+:where(:scope.spell-glow-custom-font) select:not(:is(#ib-hud-layer select, #ib-action-root select, #ib-sub-menu-container select, .sah-portrait-gallery select, .sah-portrait-picker select)),
+:where(:scope.spell-glow-custom-font) textarea:not(:is(#ib-hud-layer textarea, #ib-action-root textarea, #ib-sub-menu-container textarea, .sah-portrait-gallery textarea, .sah-portrait-picker textarea)),
+:where(:scope.spell-glow-custom-font) :is(.app, .application, .window-app, .dialog, .sheet, .sidebar-popout, .journal-entry, .chat-message) {
+  font-family: var(--spell-interface-font) !important;
 }
 
 .fa,
@@ -680,6 +678,9 @@ textarea:not(:is(#ib-hud-layer textarea, #ib-action-root textarea, #ib-sub-menu-
   white-space: nowrap !important;
   word-break: keep-all !important;
   writing-mode: horizontal-tb !important;
+}
+
+:where(:scope.spell-glow-custom-font) .dnd5e2.compendium-browser .mode-toggle label {
   line-height: 1 !important;
 }
 
@@ -2214,15 +2215,21 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
   .item-name,
   .item-detail:not(.item-controls, .effect-controls)
 ) {
-  font-weight: 400;
 
-  &.item-detail {
+  :where(:scope.spell-glow-custom-font) &.item-detail {
     font-size: var(--font-size-13);
   }
 
-  & :is(.title, .condensed, .integer, input) {
+  :where(:scope.spell-glow-custom-font) & :is(.title, .condensed, .integer, input) {
     font-weight: 400;
   }
+}
+
+:where(:scope.spell-glow-custom-font) .dnd5e2.sheet.actor.character.spell-glow-character-sheet .items-section .item-row > :is(
+  .item-name,
+  .item-detail:not(.item-controls, .effect-controls)
+) {
+  font-weight: 400;
 }
 
 .dnd5e2.sheet.actor.character :is(.sheet-body, .main-content, .sidebar, .right, nav.tabs, .tabs),
@@ -2974,11 +2981,11 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
   display: none !important;
 }
 
-.dnd5e2.sheet.actor.character .sheet-header .document-name,
-.window-app.dnd5e2.sheet.actor.character .sheet-header .document-name,
-.dnd5e2.sheet.actor.character .sheet-header input.document-name,
-.window-app.dnd5e2.sheet.actor.character .sheet-header input.document-name {
-  font-family: "HuiwenMingchao", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Serif SC", serif !important;
+:where(:scope.spell-glow-custom-font) .dnd5e2.sheet.actor.character .sheet-header .document-name,
+:where(:scope.spell-glow-custom-font) .window-app.dnd5e2.sheet.actor.character .sheet-header .document-name,
+:where(:scope.spell-glow-custom-font) .dnd5e2.sheet.actor.character .sheet-header input.document-name,
+:where(:scope.spell-glow-custom-font) .window-app.dnd5e2.sheet.actor.character .sheet-header input.document-name {
+  font-family: var(--spell-sheet-font) !important;
   font-weight: 400 !important;
   letter-spacing: 0 !important;
 }
@@ -3312,12 +3319,16 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
   background-image: none !important;
   box-shadow: none !important;
   color: rgba(238, 246, 255, 0.96) !important;
-  line-height: 1;
   text-align: center;
   text-shadow:
     0 0 3px rgba(5, 8, 18, 0.95),
     0 0 7px rgba(98, 214, 255, 0.34),
     0 0 9px rgba(157, 126, 63, 0.18);
+}
+
+:where(:scope.spell-glow-custom-font) .dnd5e2.sheet.actor.character .ability-scores .ability-score .score,
+:where(:scope.spell-glow-custom-font) .window-app.dnd5e2.sheet.actor.character .ability-scores .ability-score .score {
+  line-height: 1;
 }
 
 .dnd5e2.sheet.actor.character .ability-scores .ability-score .score > input,
@@ -3348,11 +3359,6 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
 .window-app.dnd5e2.sheet.actor.character .ability-scores .ability-score .score {
   min-width: 1.75rem;
   transform: translate(0.24rem, 0.02rem);
-  font-family: "HuiwenMingchao", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Serif SC", serif !important;
-  font-size: 1.08rem !important;
-  font-weight: 400 !important;
-  line-height: 1 !important;
-  letter-spacing: 0 !important;
   color: rgba(248, 252, 255, 0.98) !important;
   text-shadow:
     0 1px 1px rgba(2, 4, 12, 0.95),
@@ -3361,22 +3367,34 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
     0 0 12px rgba(157, 126, 63, 0.2);
 }
 
+:where(:scope.spell-glow-custom-font) .dnd5e2.sheet.actor.character .ability-scores .ability-score .score,
+:where(:scope.spell-glow-custom-font) .window-app.dnd5e2.sheet.actor.character .ability-scores .ability-score .score {
+  font-family: var(--spell-sheet-font) !important;
+  font-size: 1.08rem !important;
+  font-weight: 400 !important;
+  line-height: 1 !important;
+  letter-spacing: 0 !important;
+}
+
 .dnd5e2.sheet.actor.character .ability-scores .ability-score .score > input,
 .window-app.dnd5e2.sheet.actor.character .ability-scores .ability-score .score > input {
   width: 1.8rem !important;
   height: 1.3rem !important;
+  color: inherit !important;
+}
+
+:where(:scope.spell-glow-custom-font) .dnd5e2.sheet.actor.character .ability-scores .ability-score .score > input,
+:where(:scope.spell-glow-custom-font) .window-app.dnd5e2.sheet.actor.character .ability-scores .ability-score .score > input {
   font-family: inherit !important;
   font-size: inherit !important;
   font-weight: inherit !important;
   line-height: 1 !important;
-  color: inherit !important;
   letter-spacing: 0 !important;
 }
 
 /* 0.1.61 - use Huiwen Mingchao across the character sheet without breaking icons. */
-.dnd5e2.sheet.actor.character,
-.window-app.dnd5e2.sheet.actor.character,
-.dnd5e2.sheet.actor.character :where(
+:where(:scope.spell-glow-custom-font) :is(.dnd5e2.sheet.actor.character, .window-app.dnd5e2.sheet.actor.character),
+:where(:scope.spell-glow-custom-font) .dnd5e2.sheet.actor.character :where(
   .window-content,
   .sheet-header,
   .sheet-body,
@@ -3401,7 +3419,7 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
   textarea,
   option
 ),
-.window-app.dnd5e2.sheet.actor.character :where(
+:where(:scope.spell-glow-custom-font) .window-app.dnd5e2.sheet.actor.character :where(
   .window-content,
   .sheet-header,
   .sheet-body,
@@ -3426,10 +3444,10 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
   textarea,
   option
 ) {
-  --dnd5e-font-roboto: "HuiwenMingchao", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Serif SC", serif;
-  --dnd5e-font-roboto-condensed: "HuiwenMingchao", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Serif SC", serif;
-  --dnd5e-font-modesto: "HuiwenMingchao", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Serif SC", serif;
-  font-family: "HuiwenMingchao", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Serif SC", serif !important;
+  --dnd5e-font-roboto: var(--spell-sheet-font);
+  --dnd5e-font-roboto-condensed: var(--spell-sheet-font);
+  --dnd5e-font-modesto: var(--spell-sheet-font);
+  font-family: var(--spell-sheet-font) !important;
   letter-spacing: 0 !important;
 }
 
@@ -3444,7 +3462,7 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
 }
 
 /* Player-authored biography/description text keeps the native dnd5e face. */
-:is(.dnd5e2.sheet.actor, .window-app.dnd5e2.sheet.actor, .application.dnd5e2.sheet.actor) :is(
+:where(:scope.spell-glow-custom-font) :is(.dnd5e2.sheet.actor, .window-app.dnd5e2.sheet.actor, .application.dnd5e2.sheet.actor) :is(
   .tab[data-tab="biography"],
   .tab.biography,
   .tab[data-tab="description"],
@@ -3468,7 +3486,7 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
   font-family: Roboto, sans-serif !important;
 }
 
-:is(.dnd5e2.sheet.actor, .window-app.dnd5e2.sheet.actor, .application.dnd5e2.sheet.actor) :is(
+:where(:scope.spell-glow-custom-font) :is(.dnd5e2.sheet.actor, .window-app.dnd5e2.sheet.actor, .application.dnd5e2.sheet.actor) :is(
   .tab[data-tab="biography"],
   .tab.biography,
   .tab[data-tab="description"],
@@ -3488,25 +3506,25 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
   font-size: 0.82rem !important;
 }
 
-:is(.dnd5e2.sheet.actor, .window-app.dnd5e2.sheet.actor, .application.dnd5e2.sheet.actor) :is(
+:where(:scope.spell-glow-custom-font) :is(.dnd5e2.sheet.actor, .window-app.dnd5e2.sheet.actor, .application.dnd5e2.sheet.actor) :is(
   .tab[data-tab="biography"],
   .tab.biography
 ) .characteristics :is(input, .value) {
   font-size: 0.72rem !important;
 }
 
-:is(.dnd5e2.sheet.actor, .window-app.dnd5e2.sheet.actor, .application.dnd5e2.sheet.actor) :is(
+:where(:scope.spell-glow-custom-font) :is(.dnd5e2.sheet.actor, .window-app.dnd5e2.sheet.actor, .application.dnd5e2.sheet.actor) :is(
   .tab[data-tab="biography"],
   .tab.biography
 ) .textbox textarea.untext,
-:is(.dnd5e2.sheet.actor, .window-app.dnd5e2.sheet.actor, .application.dnd5e2.sheet.actor) :is(
+:where(:scope.spell-glow-custom-font) :is(.dnd5e2.sheet.actor, .window-app.dnd5e2.sheet.actor, .application.dnd5e2.sheet.actor) :is(
   .tab[data-tab="biography"],
   .tab.biography
 ) .textbox > p {
   font-size: 0.78rem !important;
 }
 
-:is(.dnd5e2.sheet.actor, .window-app.dnd5e2.sheet.actor, .application.dnd5e2.sheet.actor) :is(
+:where(:scope.spell-glow-custom-font) :is(.dnd5e2.sheet.actor, .window-app.dnd5e2.sheet.actor, .application.dnd5e2.sheet.actor) :is(
   .tab[data-tab="biography"],
   .tab.biography,
   .tab[data-tab="description"],
@@ -3732,10 +3750,6 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
     inset 0 1px 0 rgba(238, 246, 255, 0.1),
     0 0 10px rgba(5, 8, 18, 0.42),
     0 0 8px rgba(98, 214, 255, 0.12);
-  font-family: "HuiwenMingchao", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Serif SC", serif !important;
-  font-size: 0.78rem;
-  line-height: 1.1;
-  letter-spacing: 0 !important;
   text-align: center;
   text-shadow:
     0 1px 1px rgba(2, 4, 12, 0.92),
@@ -3745,6 +3759,18 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
   transform: translateY(-50%) translateX(0.18rem) scale(0.94);
   transform-origin: right center;
   pointer-events: none;
+}
+
+:where(:scope.spell-glow-custom-font) .dnd5e2.sheet.actor.character.vertical-tabs nav.tabs.tabs-right > .item::before,
+:where(:scope.spell-glow-custom-font) .window-app.dnd5e2.sheet.actor.character.vertical-tabs nav.tabs.tabs-right > .item::before {
+  font-size: 0.78rem;
+  line-height: 1.1;
+  letter-spacing: 0 !important;
+}
+
+:where(:scope.spell-glow-custom-font) .dnd5e2.sheet.actor.character.vertical-tabs nav.tabs.tabs-right > .item::before,
+:where(:scope.spell-glow-custom-font) .window-app.dnd5e2.sheet.actor.character.vertical-tabs nav.tabs.tabs-right > .item::before {
+  font-family: var(--spell-sheet-font) !important;
 }
 
 .dnd5e2.sheet.actor.character.vertical-tabs nav.tabs.tabs-right > .item:hover,
@@ -3776,8 +3802,8 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
 }
 
 /* 0.1.65 - restore header controls, fix inspiration state, and enlarge Huiwen text. */
-.dnd5e2.sheet.actor.character,
-.window-app.dnd5e2.sheet.actor.character {
+:where(:scope.spell-glow-custom-font) .dnd5e2.sheet.actor.character,
+:where(:scope.spell-glow-custom-font) .window-app.dnd5e2.sheet.actor.character {
   --font-size-9: 0.66rem;
   --font-size-10: 0.72rem;
   --font-size-11: 0.78rem;
@@ -3792,25 +3818,25 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
   font-size: 1.04rem;
 }
 
-.dnd5e2.sheet.actor.character :is(.sheet-body, .sheet-header, .card, filigree-box, .pills-group, .items-list, .trait-list),
-.window-app.dnd5e2.sheet.actor.character :is(.sheet-body, .sheet-header, .card, filigree-box, .pills-group, .items-list, .trait-list) {
+:where(:scope.spell-glow-custom-font) .dnd5e2.sheet.actor.character :is(.sheet-body, .sheet-header, .card, filigree-box, .pills-group, .items-list, .trait-list),
+:where(:scope.spell-glow-custom-font) .window-app.dnd5e2.sheet.actor.character :is(.sheet-body, .sheet-header, .card, filigree-box, .pills-group, .items-list, .trait-list) {
   font-size: 1.04rem;
 }
 
-.dnd5e2.sheet.actor.character .sheet-header .document-name,
-.window-app.dnd5e2.sheet.actor.character .sheet-header .document-name,
-.dnd5e2.sheet.actor.character .sheet-header input.document-name,
-.window-app.dnd5e2.sheet.actor.character .sheet-header input.document-name {
+:where(:scope.spell-glow-custom-font) .dnd5e2.sheet.actor.character .sheet-header .document-name,
+:where(:scope.spell-glow-custom-font) .window-app.dnd5e2.sheet.actor.character .sheet-header .document-name,
+:where(:scope.spell-glow-custom-font) .dnd5e2.sheet.actor.character .sheet-header input.document-name,
+:where(:scope.spell-glow-custom-font) .window-app.dnd5e2.sheet.actor.character .sheet-header input.document-name {
   font-size: clamp(2.7rem, 3.55vw, 3.7rem) !important;
 }
 
-.dnd5e2.sheet.actor.character :is(.card .header, filigree-box > h3, .pills-group h3, .stats label, .ability-score .label, .ability-score .mod, .ability-score .score),
-.window-app.dnd5e2.sheet.actor.character :is(.card .header, filigree-box > h3, .pills-group h3, .stats label, .ability-score .label, .ability-score .mod, .ability-score .score) {
+:where(:scope.spell-glow-custom-font) .dnd5e2.sheet.actor.character :is(.card .header, filigree-box > h3, .pills-group h3, .stats label, .ability-score .label, .ability-score .mod, .ability-score .score),
+:where(:scope.spell-glow-custom-font) .window-app.dnd5e2.sheet.actor.character :is(.card .header, filigree-box > h3, .pills-group h3, .stats label, .ability-score .label, .ability-score .mod, .ability-score .score) {
   font-size: 1.08em;
 }
 
-.dnd5e2.sheet.actor.character.vertical-tabs nav.tabs.tabs-right > .item::before,
-.window-app.dnd5e2.sheet.actor.character.vertical-tabs nav.tabs.tabs-right > .item::before {
+:where(:scope.spell-glow-custom-font) .dnd5e2.sheet.actor.character.vertical-tabs nav.tabs.tabs-right > .item::before,
+:where(:scope.spell-glow-custom-font) .window-app.dnd5e2.sheet.actor.character.vertical-tabs nav.tabs.tabs-right > .item::before {
   font-size: 0.86rem;
 }
 
@@ -4566,6 +4592,10 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
 .window-app.dnd5e2.sheet.actor.character .sheet-body filigree-box.tools > ul > li > .name {
   min-width: 0 !important;
   overflow-wrap: anywhere !important;
+}
+
+:where(:scope.spell-glow-custom-font) .dnd5e2.sheet.actor.character .sheet-body filigree-box.tools > ul > li > .name,
+:where(:scope.spell-glow-custom-font) .window-app.dnd5e2.sheet.actor.character .sheet-body filigree-box.tools > ul > li > .name {
   line-height: 1.05 !important;
 }
 
@@ -4655,6 +4685,11 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
 .application.dnd5e2.sheet.actor.character .sheet-body filigree-box:is(.skills, .tools) > ul > li > .name {
   min-width: 0 !important;
   overflow-wrap: anywhere !important;
+}
+
+:where(:scope.spell-glow-custom-font) .dnd5e2.sheet.actor.character .sheet-body filigree-box:is(.skills, .tools) > ul > li > .name,
+:where(:scope.spell-glow-custom-font) .window-app.dnd5e2.sheet.actor.character .sheet-body filigree-box:is(.skills, .tools) > ul > li > .name,
+:where(:scope.spell-glow-custom-font) .application.dnd5e2.sheet.actor.character .sheet-body filigree-box:is(.skills, .tools) > ul > li > .name {
   line-height: 1.05 !important;
 }
 
@@ -4696,8 +4731,12 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
 .dnd5e2.sheet.actor.character.spell-glow-character-sheet .tab[data-tab="details"] > .right > .pills-group {
   & > h3 > .roboto-upper,
   & > .pills > .pill :is(.label, .value, .separator) {
-    font-weight: 400;
     text-shadow: none;
+  }
+
+  :where(:scope.spell-glow-custom-font) & > h3 > .roboto-upper,
+:where(:scope.spell-glow-custom-font) & > .pills > .pill :is(.label, .value, .separator) {
+    font-weight: 400;
   }
 }
 
@@ -4784,16 +4823,15 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
 }
 
 /* 0.1.81 - restore Huiwen Mingchao on dnd5e item sheets while leaving icons native. */
-.dnd5e2.sheet.item,
-.window-app.dnd5e2.sheet.item,
-.application.dnd5e2.sheet.item {
-  --dnd5e-font-roboto: "HuiwenMingchao", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Serif SC", serif;
-  --dnd5e-font-roboto-condensed: "HuiwenMingchao", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Serif SC", serif;
-  --dnd5e-font-modesto: "HuiwenMingchao", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Serif SC", serif;
-  font-family: "HuiwenMingchao", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Serif SC", serif !important;
+:where(:scope.spell-glow-custom-font) .dnd5e2.sheet.item,
+:where(:scope.spell-glow-custom-font) :is(.window-app, .application).dnd5e2.sheet.item {
+  --dnd5e-font-roboto: var(--spell-sheet-font);
+  --dnd5e-font-roboto-condensed: var(--spell-sheet-font);
+  --dnd5e-font-modesto: var(--spell-sheet-font);
+  font-family: var(--spell-sheet-font) !important;
 }
 
-.dnd5e2.sheet.item :is(
+:where(:scope.spell-glow-custom-font) .dnd5e2.sheet.item :is(
   .window-title,
   .window-subtitle,
   .source-book,
@@ -4809,23 +4847,7 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
   textarea,
   option
 ):not(.fa):not(.fas):not(.far):not(.fab):not(.fa-solid):not(.fa-regular):not(.fa-brands):not(.fa-fw):not([class^="fa-"]):not([class*=" fa-"]),
-.window-app.dnd5e2.sheet.item :is(
-  .window-title,
-  .window-subtitle,
-  .source-book,
-  .sheet-header,
-  .sheet-header *,
-  nav.tabs,
-  nav.tabs *,
-  .window-content,
-  .window-content *,
-  button,
-  input,
-  select,
-  textarea,
-  option
-):not(.fa):not(.fas):not(.far):not(.fab):not(.fa-solid):not(.fa-regular):not(.fa-brands):not(.fa-fw):not([class^="fa-"]):not([class*=" fa-"]),
-.application.dnd5e2.sheet.item :is(
+:where(:scope.spell-glow-custom-font) :is(.window-app, .application).dnd5e2.sheet.item :is(
   .window-title,
   .window-subtitle,
   .source-book,
@@ -4841,11 +4863,11 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
   textarea,
   option
 ):not(.fa):not(.fas):not(.far):not(.fab):not(.fa-solid):not(.fa-regular):not(.fa-brands):not(.fa-fw):not([class^="fa-"]):not([class*=" fa-"]) {
-  font-family: "HuiwenMingchao", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Serif SC", serif !important;
+  font-family: var(--spell-sheet-font) !important;
   letter-spacing: 0 !important;
 }
 
-:is(.dnd5e2.sheet.item, .window-app.dnd5e2.sheet.item, .application.dnd5e2.sheet.item) :is(
+:where(:scope.spell-glow-custom-font) :is(.dnd5e2.sheet.item, .window-app.dnd5e2.sheet.item, .application.dnd5e2.sheet.item) :is(
   .tab.details,
   .tab.description,
   .item-descriptions,
@@ -4868,7 +4890,7 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
   font-family: Roboto, sans-serif !important;
 }
 
-:is(.dnd5e2.sheet.item, .window-app.dnd5e2.sheet.item, .application.dnd5e2.sheet.item) :is(
+:where(:scope.spell-glow-custom-font) :is(.dnd5e2.sheet.item, .window-app.dnd5e2.sheet.item, .application.dnd5e2.sheet.item) :is(
   .tab.details,
   .tab.description,
   .item-descriptions
@@ -4996,6 +5018,11 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
   width: 100% !important;
   min-width: 12rem !important;
   margin: 0 !important;
+}
+
+:where(:scope.spell-glow-custom-font) .macro-config .window-content .sheet-header.img-name .dime-title,
+:where(:scope.spell-glow-custom-font) .window-app.macro-config .window-content .sheet-header.img-name .dime-title,
+:where(:scope.spell-glow-custom-font) .application.macro-config .window-content .sheet-header.img-name .dime-title {
   font-size: 1.12rem !important;
 }
 
@@ -5431,6 +5458,12 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
     0 0 7px rgba(130, 225, 255, 0.28) !important;
 }
 
+/* Keep the themed label size of 1.08 times the character card's 0.94rem ability text. */
+:where(:scope:not(.spell-glow-custom-font)) .dnd5e2.sheet.actor.character .ability-scores .ability-score .label,
+:where(:scope:not(.spell-glow-custom-font)) .window-app.dnd5e2.sheet.actor.character .ability-scores .ability-score .label {
+  font-size: calc(0.94rem * 1.08);
+}
+
 .dnd5e2.sheet.actor.character .ability-scores .ability-score .label::before,
 .window-app.dnd5e2.sheet.actor.character .ability-scores .ability-score .label::before,
 .dnd5e2.sheet.actor.character .ability-scores .ability-score .label::after,
@@ -5445,8 +5478,6 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
 .dnd5e2.sheet.actor.character .ability-scores .ability-score .mod,
 .window-app.dnd5e2.sheet.actor.character .ability-scores .ability-score .mod {
   color: #ffffff !important;
-  font-weight: 900 !important;
-  letter-spacing: 0.01em !important;
   text-shadow:
     0 1px 1px rgba(0, 0, 0, 0.96),
     1px 0 1px rgba(0, 0, 0, 0.76),
@@ -5456,11 +5487,23 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
     0 0 6px rgba(130, 225, 255, 0.24) !important;
 }
 
+:where(:scope.spell-glow-custom-font) .dnd5e2.sheet.actor.character .ability-scores .ability-score .sign,
+:where(:scope.spell-glow-custom-font) .window-app.dnd5e2.sheet.actor.character .ability-scores .ability-score .sign,
+:where(:scope.spell-glow-custom-font) .dnd5e2.sheet.actor.character .ability-scores .ability-score .mod,
+:where(:scope.spell-glow-custom-font) .window-app.dnd5e2.sheet.actor.character .ability-scores .ability-score .mod {
+  font-weight: 900 !important;
+  letter-spacing: 0.01em !important;
+}
+
 .dnd5e2.sheet.actor.character .ability-scores .ability-score .sign,
 .window-app.dnd5e2.sheet.actor.character .ability-scores .ability-score .sign {
-  font-size: 1.08em !important;
   margin-inline-end: 0.08em !important;
   -webkit-text-stroke: 0.25px rgba(255, 255, 255, 0.5) !important;
+}
+
+:where(:scope.spell-glow-custom-font) .dnd5e2.sheet.actor.character .ability-scores .ability-score .sign,
+:where(:scope.spell-glow-custom-font) .window-app.dnd5e2.sheet.actor.character .ability-scores .ability-score .sign {
+  font-size: 1.08em !important;
 }
 
 /* 0.1.113 - nudge ability scores farther right and give panels more breathing room. */
@@ -5776,12 +5819,12 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
   display: none !important;
 }
 
-.dnd5e2.sheet.actor.npc .sheet-header .document-name,
-.window-app.dnd5e2.sheet.actor.npc .sheet-header .document-name,
-.application.dnd5e2.sheet.actor.npc .sheet-header .document-name,
-.dnd5e2.sheet.actor.npc .sheet-header input.document-name,
-.window-app.dnd5e2.sheet.actor.npc .sheet-header input.document-name,
-.application.dnd5e2.sheet.actor.npc .sheet-header input.document-name {
+:where(:scope.spell-glow-custom-font) .dnd5e2.sheet.actor.npc .sheet-header .document-name,
+:where(:scope.spell-glow-custom-font) .window-app.dnd5e2.sheet.actor.npc .sheet-header .document-name,
+:where(:scope.spell-glow-custom-font) .application.dnd5e2.sheet.actor.npc .sheet-header .document-name,
+:where(:scope.spell-glow-custom-font) .dnd5e2.sheet.actor.npc .sheet-header input.document-name,
+:where(:scope.spell-glow-custom-font) .window-app.dnd5e2.sheet.actor.npc .sheet-header input.document-name,
+:where(:scope.spell-glow-custom-font) .application.dnd5e2.sheet.actor.npc .sheet-header input.document-name {
   font-family: var(--dnd5e-font-modesto) !important;
   font-size: var(--font-size-28) !important;
   font-weight: bold !important;
@@ -5947,14 +5990,22 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
   min-width: 0 !important;
   max-width: 100% !important;
   margin: 0 !important;
-  font-family: var(--dnd5e-font-modesto) !important;
-  font-size: var(--font-size-32) !important;
-  font-weight: bold !important;
-  line-height: 1.05 !important;
   text-align: center !important;
   white-space: nowrap !important;
   overflow: hidden !important;
   text-overflow: ellipsis !important;
+}
+
+:where(:scope.spell-glow-custom-font) .dnd5e2.sheet.actor.encounter .sheet-header .document-name,
+:where(:scope.spell-glow-custom-font) .window-app.dnd5e2.sheet.actor.encounter .sheet-header .document-name,
+:where(:scope.spell-glow-custom-font) .application.dnd5e2.sheet.actor.encounter .sheet-header .document-name,
+:where(:scope.spell-glow-custom-font) .dnd5e2.sheet.actor.encounter .sheet-header input.document-name,
+:where(:scope.spell-glow-custom-font) .window-app.dnd5e2.sheet.actor.encounter .sheet-header input.document-name,
+:where(:scope.spell-glow-custom-font) .application.dnd5e2.sheet.actor.encounter .sheet-header input.document-name {
+  font-family: var(--dnd5e-font-modesto) !important;
+  font-size: var(--font-size-32) !important;
+  font-weight: bold !important;
+  line-height: 1.05 !important;
 }
 
 /* 0.1.120 - restore the native dnd5e party/group sheet proportions. */
@@ -6180,11 +6231,19 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
 .application.dnd5e2.sheet.actor.group .sheet-header input.document-name {
   width: 100% !important;
   margin: 0 !important;
+  text-align: center !important;
+}
+
+:where(:scope.spell-glow-custom-font) .dnd5e2.sheet.actor.group .sheet-header .document-name,
+:where(:scope.spell-glow-custom-font) .window-app.dnd5e2.sheet.actor.group .sheet-header .document-name,
+:where(:scope.spell-glow-custom-font) .application.dnd5e2.sheet.actor.group .sheet-header .document-name,
+:where(:scope.spell-glow-custom-font) .dnd5e2.sheet.actor.group .sheet-header input.document-name,
+:where(:scope.spell-glow-custom-font) .window-app.dnd5e2.sheet.actor.group .sheet-header input.document-name,
+:where(:scope.spell-glow-custom-font) .application.dnd5e2.sheet.actor.group .sheet-header input.document-name {
   font-family: var(--dnd5e-font-modesto) !important;
   font-size: var(--font-size-46) !important;
   font-weight: bold !important;
   line-height: 1.05 !important;
-  text-align: center !important;
 }
 
 .dnd5e2.sheet.actor.group .sheet-header .card,
@@ -6208,6 +6267,11 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
 .window-app.dnd5e2.sheet.actor.group .sheet-header .card .header h3,
 .application.dnd5e2.sheet.actor.group .sheet-header .card .header h3 {
   padding: 8px 0 !important;
+}
+
+:where(:scope.spell-glow-custom-font) .dnd5e2.sheet.actor.group .sheet-header .card .header h3,
+:where(:scope.spell-glow-custom-font) .window-app.dnd5e2.sheet.actor.group .sheet-header .card .header h3,
+:where(:scope.spell-glow-custom-font) .application.dnd5e2.sheet.actor.group .sheet-header .card .header h3 {
   font-size: var(--font-size-12) !important;
 }
 
@@ -6228,6 +6292,11 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
 .application.dnd5e2.sheet.actor.group .sheet-header .card .header.travel-pace [data-action="changePace"] {
   width: 24px !important;
   min-width: 24px !important;
+}
+
+:where(:scope.spell-glow-custom-font) .dnd5e2.sheet.actor.group .sheet-header .card .header.travel-pace [data-action="changePace"],
+:where(:scope.spell-glow-custom-font) .window-app.dnd5e2.sheet.actor.group .sheet-header .card .header.travel-pace [data-action="changePace"],
+:where(:scope.spell-glow-custom-font) .application.dnd5e2.sheet.actor.group .sheet-header .card .header.travel-pace [data-action="changePace"] {
   line-height: 28px !important;
   font-size: var(--font-size-10) !important;
 }
@@ -6469,11 +6538,15 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
   background: none !important;
   border: none !important;
   padding: 0.75rem 0.5rem 0.75rem 2.25rem !important;
-  font-size: var(--font-size-13) !important;
   height: unset !important;
-  line-height: 1 !important;
-  font-family: var(--dnd5e-font-roboto) !important;
   outline: none !important;
+}
+
+:where(:scope.spell-glow-custom-font) .dnd5e2 item-list-controls search > input[type="text"],
+:where(:scope.spell-glow-custom-font) .dnd5e2 .filter-element search > input[type="text"] {
+  font-family: var(--dnd5e-font-roboto) !important;
+  font-size: var(--font-size-13) !important;
+  line-height: 1 !important;
 }
 
 .dnd5e2 item-list-controls search::before,
@@ -6693,12 +6766,16 @@ input[type="range"].spell-glass-range {
   margin: 0 !important;
   padding-inline: 2.1rem 0.6rem !important;
   color: rgba(247, 251, 255, 0.92) !important;
-  font-size: var(--font-size-20, 20px) !important;
-  line-height: 1.1 !important;
   text-align: center !important;
   text-shadow:
     0 1px 2px rgba(2, 4, 12, 0.88),
     0 0 6px rgba(98, 214, 255, 0.3) !important;
+}
+
+:where(:scope.spell-glow-custom-font) .dnd5e2.application.config-sheet:not(.minimized) .window-header :is(h1, .window-title),
+:where(:scope.spell-glow-custom-font) .dnd5e2.application.standard-form.config-sheet:not(.minimized) .window-header :is(h1, .window-title) {
+  font-size: var(--font-size-20, 20px) !important;
+  line-height: 1.1 !important;
 }
 
 .dnd5e2.application.config-sheet:not(.minimized) .window-content,
@@ -6920,8 +6997,13 @@ body.game :is(.item-piles-app, .item-piles-item-app, .item-piles-trading-sheet, 
   min-width: 44px !important;
   width: max-content !important;
   max-width: none !important;
-  font-size: var(--font-size-14, 14px) !important;
   white-space: nowrap !important;
+}
+
+:where(:scope.spell-glow-custom-font) .dnd5e2.sheet.actor.character .tab[data-tab="spells"] .top .card.spellcasting .prepared .value.max-preparations,
+:where(:scope.spell-glow-custom-font) .window-app.dnd5e2.sheet.actor.character .tab[data-tab="spells"] .top .card.spellcasting .prepared .value.max-preparations,
+:where(:scope.spell-glow-custom-font) .application.dnd5e2.sheet.actor.character .tab[data-tab="spells"] .top .card.spellcasting .prepared .value.max-preparations {
+  font-size: var(--font-size-14, 14px) !important;
   line-height: 1 !important;
 }
 

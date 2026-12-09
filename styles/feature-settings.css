@@ -22,6 +22,9 @@
   height: auto;
   min-height: 0;
   margin: 0;
+}
+
+:where(:root.spell-glow-custom-font) #ui-buttons-spell-glow-style-features .spell-glow-feature-note {
   font-size: 0.85rem;
   line-height: 1.5;
 }
@@ -53,9 +56,12 @@
 }
 
 .spell-glow-feature-option small {
+  opacity: 0.85;
+}
+
+:where(:root.spell-glow-custom-font) .spell-glow-feature-option small {
   font-size: 0.8rem;
   line-height: 1.4;
-  opacity: 0.85;
 }
 
 /* Sidebar visibility is a functional setting, independent of desktop appearance. */
@@ -94,8 +100,11 @@
 .ui-buttons-spell-glow-sidebar-tab-row.header-row {
   min-height: 1.7rem;
   color: inherit;
-  font-weight: 600;
   background: rgba(98, 214, 255, 0.08);
+}
+
+:where(:root.spell-glow-custom-font) .ui-buttons-spell-glow-sidebar-tab-row.header-row {
+  font-weight: 600;
 }
 
 .ui-buttons-spell-glow-sidebar-tab-row:not(.header-row):hover {

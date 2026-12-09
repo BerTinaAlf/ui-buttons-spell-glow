@@ -56,9 +56,12 @@
 }
 
 #hotbar.spell-hotbar-glass #hotbar-page-controls .hotbar-page-number {
-  font-size: 12px;
-  line-height: 16px;
   height: 16px;
   margin-top: -8px;
+}
+
+:where(:root.spell-glow-custom-font) #hotbar.spell-hotbar-glass #hotbar-page-controls .hotbar-page-number {
+  font-size: 12px;
+  line-height: 16px;
 }
 

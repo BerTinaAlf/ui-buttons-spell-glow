@@ -1,6 +1,6 @@
 const MODULE_ID = "ui-buttons-spell-glow";
 const UNSTYLED_SHEET_CLASS = "spell-glow-unstyled-sheet";
-const UNSTYLED_SHEET_SELECTOR = `.${UNSTYLED_SHEET_CLASS}, .spell-glow-feature-disabled, `
+const UNSTYLED_SHEET_SELECTOR = `.${UNSTYLED_SHEET_CLASS}, .spell-glow-external-application, .spell-glow-feature-disabled, `
   + '#simple-quest, [id^="simple-quest-"], #sq-timeline, .simple-quest-journal-page, .simple-quest-dialog, '
   + ".simple-quest-welcome-screen, .simple-quest-map-image, .simple-quest-modal, .chat-message:has(.simple-quest-message), "
   + ".spell-glow-character-sheets .sheet.actor.character:not(.spell-glow-character-sheet)";
@@ -14,6 +14,7 @@ function visitSpellGlowElements(root, selector, visit) {
 // One world setting controls the six independent surfaces. Shared controls follow their owning surface.
 const SpellGlowStyles = (() => {
   const setting = "styleFeatures";
+  const customFontSetting = "useCustomFont";
   const features = [
     { id: "ui", label: "桌面 UI", hint: "左右工具栏、场景导航、玩家列表、聊天、宏快捷栏等。" },
     { id: "character", label: "法术角色卡" },
@@ -29,12 +30,13 @@ const SpellGlowStyles = (() => {
     { id: "character", label: "仅法术角色卡", values: { ...disabled, character: true } },
     { id: "ui", label: "仅桌面 UI", values: { ...disabled, ui: true } }
   ];
-  const uiSelector = "#ui-left, #ui-right, #ui-top, #hotbar, #bg3-hotbar-container, #players, #navigation, "
+  const uiSelector = "#ui-left, #ui-right, #ui-top, #ui-bottom, #hotbar, #bg3-hotbar-container, #players, #navigation, "
     + "#scene-navigation, #sidebar, #sidebar-content, #sidebar-tabs, #controls, #scene-controls, #notifications, "
-    + "#pause, #tooltip, #context-menu, #chat-notifications, #tokenbar, #ib-hud-layer, #ib-action-root, "
-    + "#ib-sub-menu-container, .sidebar-popout, .visual-active-effects.panel";
+    + "#pause, #tooltip, #context-menu, #chat-notifications, #hud, #tokenbar, #ib-hud-layer, #ib-action-root, "
+    + "#ib-sub-menu-container, .visual-active-effects.panel, .dice-tray";
   const windowSelector = ":is(.app, .application, .window-app, .dialog, .sheet):has(> .window-content), dialog.menu-dialog";
-  const surfaceSelector = `${uiSelector}, ${windowSelector}`;
+  const integratedWindowSelector = ".item-piles-app, .item-piles-item-app, .item-piles-trading-sheet, .item-pile-vault";
+  const surfaceSelector = `${uiSelector}, ${integratedWindowSelector}`;
   let active = { ...defaults };
 
   function normalize(value) {
@@ -50,7 +52,7 @@ const SpellGlowStyles = (() => {
     if (element.matches(".sheet.actor.npc, .spell-glow-feature-npc")) return "npc";
     if (element.matches(".sheet.item, .spell-glow-feature-item")) return "item";
     if (element.matches(".journal-entry, .journal-entry-page, .spell-glow-feature-journal")) return "journal";
-    if (element.matches(uiSelector)) return "ui";
+    if (element.matches(`${uiSelector}, .sidebar-popout`)) return "ui";
     return "windows";
   }
 
@@ -65,6 +67,7 @@ const SpellGlowStyles = (() => {
 
   function markSurface(element) {
     const feature = featureForSurface(element);
+    element.classList.add("spell-glow-surface");
     element.classList.toggle("spell-glow-feature-disabled", !active[feature]);
   }
 
@@ -72,10 +75,49 @@ const SpellGlowStyles = (() => {
     visitSpellGlowElements(root, surfaceSelector, markSurface);
   }
 
+  function isSupportedTemplate(template) {
+    if (typeof template !== "string") return false;
+    const path = template.replace(/^\/+/, "");
+    return path.startsWith("templates/")
+      || path.startsWith("systems/dnd5e/")
+      || path.startsWith(`modules/${MODULE_ID}/`);
+  }
+
+  function applicationTemplates(app) {
+    return [
+      app.template ?? app.options?.template,
+      ...Object.values(app.constructor.PARTS ?? {}).map(part => part.template)
+    ].filter(template => typeof template === "string");
+  }
+
+  function supportsApplication(app, templates) {
+    return templates.length
+      ? templates.every(isSupportedTemplate)
+      : app.constructor === foundry.applications.api?.DialogV2;
+  }
+
+  function markApplication(app, html) {
+    const element = html instanceof Element ? html : html?.[0];
+    if (!element) return;
+    if (element.matches(surfaceSelector)) {
+      markSurface(element);
+      return;
+    }
+    const window = element.matches(windowSelector);
+    const templates = applicationTemplates(app);
+    const supported = supportsApplication(app, templates);
+    element.classList.toggle("spell-glow-external-application", !supported && (window || templates.length > 0));
+    if (supported) {
+      if (window) markSurface(element);
+    } else if (window || templates.length) {
+      element.classList.remove("spell-glow-surface");
+    }
+  }
+
   function isStyled(element) {
     if (!(element instanceof Element) || element.closest(UNSTYLED_SHEET_SELECTOR)) return false;
-    const surface = element.closest(surfaceSelector);
-    return active[surface ? featureForSurface(surface) : "ui"];
+    const surface = element.closest(".spell-glow-surface");
+    return !!surface && active[featureForSurface(surface)];
   }
 
   function lockDarkTheme() {
@@ -164,7 +206,17 @@ const SpellGlowStyles = (() => {
     }
   }
 
+  function applyFontPreference(enabled) {
+    document.documentElement.classList.toggle("spell-glow-custom-font", enabled);
+  }
+
   Hooks.once("init", () => {
+    game.settings.register(MODULE_ID, customFontSetting, {
+      name: "使用风格化字体",
+      hint: "关闭后使用 Foundry 和游戏系统的原生字体。",
+      scope: "client", config: true, type: Boolean, default: true,
+      onChange: applyFontPreference
+    });
     game.settings.register(MODULE_ID, setting, {
       scope: "world", config: false, type: Object, default: { ...defaults }, requiresReload: true
     });
@@ -176,6 +228,7 @@ const SpellGlowStyles = (() => {
     active = normalize(game.settings.get(MODULE_ID, setting));
     const root = document.documentElement;
     root.classList.toggle("spell-glow-any-enabled", Object.values(active).some(Boolean));
+    applyFontPreference(game.settings.get(MODULE_ID, customFontSetting));
     markSurfaces(document.body);
     // Classify newly opened windows before their controls or refraction effects are initialized.
     new MutationObserver(records => {
@@ -185,12 +238,15 @@ const SpellGlowStyles = (() => {
 
   // Foundry registers core.uiConfig after init, before setup and the first UI render.
   Hooks.once("setup", lockDarkTheme);
+  Hooks.on("renderApplication", markApplication);
+  Hooks.on("renderApplicationV2", markApplication);
 
   Hooks.on("preRenderApplicationV2", (app, _context, options) => {
     if (!options.isFirstRender) return;
+    const classes = app.options.classes;
+    if (app.hasFrame && supportsApplication(app, applicationTemplates(app))) classes.push("spell-glow-surface");
     const feature = featureForApp(app);
     if (!feature) return;
-    const classes = app.options.classes;
     classes.push(`spell-glow-feature-${feature}`);
     if (!active[feature] && !classes.includes("spell-glow-feature-disabled")) classes.push("spell-glow-feature-disabled");
   });
