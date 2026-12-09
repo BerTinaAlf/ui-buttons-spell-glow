@@ -1,4 +1,4 @@
-/*! Liquid Glass UI — MIT, Bilal Abdullah Gürşen. Upstream sources copied verbatim; see scripts/vendor/liquid-glass/UPSTREAM.md. */
+/*! Liquid Glass UI — MIT, Bilal Abdullah Gürşen. Source: https://github.com/bilalgursen/liquid-glass */
 
 MIT License
 

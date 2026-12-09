@@ -10,6 +10,7 @@
     + ` #scene-navigation .scene-navigation-menu .scene, #scene-navigation-expand, ${hotbarCardSelector}`;
   const svgNamespace = "http://www.w3.org/2000/svg";
   const filterProperty = "--spell-card-filter";
+  const inactiveInput = ":disabled, [readonly]";
   const clampUnit = value => Math.max(0, Math.min(1, value));
   const hotbarStylesheet = new URL("../styles/liquid-glass-hotbar.css", document.currentScript.src).href;
   let controlRenderer;
@@ -41,6 +42,12 @@
       api,
       runtime: await api.getGlassRuntime()
     })).catch(() => null);
+  }
+
+  function onPointerRelease(release) {
+    window.addEventListener("pointerup", release, true);
+    window.addEventListener("pointercancel", release, true);
+    window.addEventListener("blur", release);
   }
 
   async function enableCheckboxes(fillColor) {
@@ -167,7 +174,7 @@
       width, height, unit, cursorLight: Boolean(active),
       step(dt, reduced) {
         if (!active) return false;
-        if (!active.input.isConnected || forcedColors.matches || active.input.matches(":disabled, [readonly]")) {
+        if (!active.input.isConnected || forcedColors.matches || active.input.matches(inactiveInput)) {
           clearFrame();
           return false;
         }
@@ -210,7 +217,7 @@
 
     function isEnabled(input) {
       return !forcedColors.matches && input.matches?.(selector) && SpellGlowStyles.isStyled(input)
-        && !input.matches(":disabled, [readonly]");
+        && !input.matches(inactiveInput);
     }
 
     document.addEventListener("pointerdown", ({ target, button, isPrimary }) => {
@@ -223,9 +230,7 @@
       view.invalidate();
     }
 
-    window.addEventListener("pointerup", release, true);
-    window.addEventListener("pointercancel", release, true);
-    window.addEventListener("blur", release);
+    onPointerRelease(release);
     document.addEventListener("pointerout", event => {
       if (event.target === active?.input) release();
     }, true);
@@ -468,8 +473,7 @@
         }
         for (const node of addedNodes) {
           if (!(node instanceof HTMLElement)) continue;
-          if (node.matches(selector)) renderSwitch(node);
-          for (const toggle of node.querySelectorAll(selector)) renderSwitch(toggle);
+          visitSpellGlowElements(node, selector, renderSwitch);
         }
       }
       if (!records.some(record => record.removedNodes.length)) return;
@@ -497,7 +501,6 @@
     const height = (80 + 220) * unit;
     const rest = { w: 132, h: 68 };
     const held = { w: 245, h: 120 };
-    const clamp = clampUnit;
 
     const resizeObserver = new ResizeObserver(() => {
       for (const [input, slider] of sliders) updateGeometry(input, slider);
@@ -506,7 +509,7 @@
     function getFraction(input) {
       const min = Number(input.min || 0);
       const span = Number(input.max || 100) - min;
-      return span > 0 ? clamp((input.valueAsNumber - min) / span) : 0;
+      return span > 0 ? clampUnit((input.valueAsNumber - min) / span) : 0;
     }
 
     function setProgress(input, slider) {
@@ -527,7 +530,7 @@
       });
       const reversed = getComputedStyle(input).direction === "rtl";
       visual.classList.toggle("spell-range-reversed", reversed);
-      visual.classList.toggle("spell-range-disabled", input.matches(":disabled, [readonly]"));
+      visual.classList.toggle("spell-range-disabled", input.matches(inactiveInput));
       setProgress(input, slider);
     }
 
@@ -573,7 +576,7 @@
           draw(context, _foreground, tokens) {
             const lens = api.pressedLens(press.x, rest, held, 1, api.sliderOptics);
             const length = slider.width / unit;
-            const amount = clamp(press.x);
+            const amount = clampUnit(press.x);
             const inset = Math.min(length / 2, lens.hx * (1 - 0.44 * amount));
             const center = Math.min(length - inset, Math.max(inset, position.x * length - 22 * amount));
             api.drawTrack(context, {
@@ -657,7 +660,7 @@
     // Native pointer and keyboard events retain each system/module's preview, snapping and save behavior.
     document.addEventListener("pointerdown", event => {
       const slider = sliders.get(event.target);
-      if (!slider || !event.isPrimary || event.button !== 0 || event.target.matches(":disabled, [readonly]")) return;
+      if (!slider || !event.isPrimary || event.button !== 0 || event.target.matches(inactiveInput)) return;
       slider.pressed = true;
       slider.pointerId = event.pointerId;
       slider.visual.classList.add("spell-volume-pressed");
@@ -671,9 +674,7 @@
         slider.view?.invalidate();
       }
     }
-    window.addEventListener("pointerup", release, true);
-    window.addEventListener("pointercancel", release, true);
-    window.addEventListener("blur", release);
+    onPointerRelease(release);
     for (const type of ["input", "change"]) {
       document.addEventListener(type, event => {
         const slider = sliders.get(event.target);
@@ -734,14 +735,7 @@
     return { href: canvas.toDataURL(), scale: scale / width };
   }
 
-  Hooks.once("ready", () => {
-    if (!document.documentElement.classList.contains("spell-glow-any-enabled")) return;
-    const fillColor = getComputedStyle(document.documentElement).getPropertyValue("--spell-volume-fill").trim() || "#929dc2";
-    void enableCheckboxes(fillColor).catch(() => {});
-    enableModeSwitch();
-    enableRangeSliders(fillColor);
-    enableHotbar();
-
+  function enablePanelRefraction() {
     // SVG backdrop displacement is available in Chromium. CSS supplies the frost on other engines.
     if (!/Chrom(?:e|ium)\//.test(navigator.userAgent) || !CSS.supports("backdrop-filter", 'url("#spell-card")')) return;
     const context = document.createElement("canvas").getContext("2d");
@@ -903,8 +897,7 @@
       for (const { addedNodes, target } of records) {
         for (const node of addedNodes) {
           if (!(node instanceof HTMLElement)) continue;
-          if (node.matches(panelSelector)) observe(node);
-          for (const panel of node.querySelectorAll(panelSelector)) observe(panel);
+          visitSpellGlowElements(node, panelSelector, observe);
           if (node.matches(".window-content") && target instanceof HTMLElement && target.matches(panelSelector)) observe(target);
         }
       }
@@ -923,5 +916,15 @@
     window.addEventListener("resize", () => {
       for (const [panel, card] of panels) scheduleRefresh(panel, card);
     });
+  }
+
+  Hooks.once("ready", () => {
+    if (!document.documentElement.classList.contains("spell-glow-any-enabled")) return;
+    const fillColor = getComputedStyle(document.documentElement).getPropertyValue("--spell-volume-fill").trim() || "#929dc2";
+    void enableCheckboxes(fillColor).catch(() => {});
+    enableModeSwitch();
+    enableRangeSliders(fillColor);
+    enableHotbar();
+    enablePanelRefraction();
   });
 })();

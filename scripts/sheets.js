@@ -7,18 +7,22 @@ Hooks.once("setup", () => {
   const { ItemSheet5e, ContainerSheet } = itemApplications ?? {};
   if (!CharacterActorSheet || !NPCActorSheet || !ItemSheet5e || !ContainerSheet) return;
 
-  const glassTheme = { classes: ["themed", "theme-dark"] };
+  function sheetOptions(feature, ...classes) {
+    if (SpellGlowStyles.enabled(feature)) classes.unshift("themed", "theme-dark");
+    return classes.length ? { classes } : {};
+  }
+
   class SpellCharacterSheet extends CharacterActorSheet {
-    static DEFAULT_OPTIONS = { classes: [...(SpellGlowStyles.enabled("character") ? glassTheme.classes : []), "spell-glow-character-sheet"] };
+    static DEFAULT_OPTIONS = sheetOptions("character", "spell-glow-character-sheet");
   }
   class SpellNPCSheet extends NPCActorSheet {
-    static DEFAULT_OPTIONS = SpellGlowStyles.enabled("npc") ? glassTheme : {};
+    static DEFAULT_OPTIONS = sheetOptions("npc");
   }
   class SpellItemSheet extends ItemSheet5e {
-    static DEFAULT_OPTIONS = SpellGlowStyles.enabled("item") ? glassTheme : {};
+    static DEFAULT_OPTIONS = sheetOptions("item");
   }
   class SpellContainerSheet extends ContainerSheet {
-    static DEFAULT_OPTIONS = SpellGlowStyles.enabled("item") ? glassTheme : {};
+    static DEFAULT_OPTIONS = sheetOptions("item");
   }
 
   const { DocumentSheetConfig } = foundry.applications.apps;

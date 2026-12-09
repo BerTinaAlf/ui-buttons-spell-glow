@@ -5,6 +5,12 @@ const UNSTYLED_SHEET_SELECTOR = `.${UNSTYLED_SHEET_CLASS}, .spell-glow-feature-d
   + ".simple-quest-welcome-screen, .simple-quest-map-image, .simple-quest-modal, .chat-message:has(.simple-quest-message), "
   + ".spell-glow-character-sheets .sheet.actor.character:not(.spell-glow-character-sheet)";
 
+function visitSpellGlowElements(root, selector, visit) {
+  if (!(root instanceof Element)) return;
+  if (root.matches(selector)) visit(root);
+  for (const element of root.querySelectorAll(selector)) visit(element);
+}
+
 // One world setting controls the six independent surfaces. Shared controls follow their owning surface.
 const SpellGlowStyles = (() => {
   const setting = "styleFeatures";
@@ -17,10 +23,11 @@ const SpellGlowStyles = (() => {
     { id: "windows", label: "其他窗口玻璃底", hint: "设置、宏、确认弹窗、队伍卡等其他窗口的玻璃底、字体和控件。" }
   ];
   const defaults = Object.fromEntries(features.map(({ id }) => [id, true]));
+  const disabled = Object.fromEntries(features.map(({ id }) => [id, false]));
   const presets = [
     { id: "full", label: "完整法术风格", values: defaults },
-    { id: "character", label: "仅法术角色卡", values: { character: true } },
-    { id: "ui", label: "仅桌面 UI", values: { ui: true } }
+    { id: "character", label: "仅法术角色卡", values: { ...disabled, character: true } },
+    { id: "ui", label: "仅桌面 UI", values: { ...disabled, ui: true } }
   ];
   const uiSelector = "#ui-left, #ui-right, #ui-top, #hotbar, #bg3-hotbar-container, #players, #navigation, "
     + "#scene-navigation, #sidebar, #sidebar-content, #sidebar-tabs, #controls, #scene-controls, #notifications, "
@@ -34,12 +41,8 @@ const SpellGlowStyles = (() => {
     return Object.fromEntries(features.map(({ id }) => [id, value?.[id] !== false]));
   }
 
-  function presetValues(preset) {
-    return Object.fromEntries(features.map(({ id }) => [id, preset.values[id] === true]));
-  }
-
   function getPreset(value) {
-    return presets.find(preset => features.every(({ id }) => value[id] === presetValues(preset)[id]))?.id ?? "custom";
+    return presets.find(preset => features.every(({ id }) => value[id] === preset.values[id]))?.id ?? "custom";
   }
 
   function featureForSurface(element) {
@@ -66,9 +69,7 @@ const SpellGlowStyles = (() => {
   }
 
   function markSurfaces(root) {
-    if (!(root instanceof Element)) return;
-    if (root.matches(surfaceSelector)) markSurface(root);
-    for (const element of root.querySelectorAll(surfaceSelector)) markSurface(element);
+    visitSpellGlowElements(root, surfaceSelector, markSurface);
   }
 
   function isStyled(element) {
@@ -123,7 +124,7 @@ const SpellGlowStyles = (() => {
       return foundry.utils.mergeObject(super.defaultOptions, {
         id: `${MODULE_ID}-style-features`, title: "法术 UI：模块化",
         template: `modules/${MODULE_ID}/templates/style-features-config.hbs`,
-        classes: ["spell-glow-feature-window", ...(active.windows ? ["themed", "theme-dark"] : [])],
+        classes: active.windows ? ["themed", "theme-dark"] : [],
         width: 540, height: "auto", closeOnSubmit: true
       });
     }
@@ -146,8 +147,7 @@ const SpellGlowStyles = (() => {
       presetField.addEventListener("change", () => {
         const preset = presets.find(preset => preset.id === presetField.value);
         if (!preset) return;
-        const values = presetValues(preset);
-        for (const { id } of features) form.elements.namedItem(id).checked = values[id];
+        for (const { id } of features) form.elements.namedItem(id).checked = preset.values[id];
       });
       for (const { id } of features) form.elements.namedItem(id).addEventListener("change", () => {
         presetField.value = getPreset(Object.fromEntries(features.map(({ id }) => [id, form.elements.namedItem(id).checked])));
@@ -175,9 +175,7 @@ const SpellGlowStyles = (() => {
     });
     active = normalize(game.settings.get(MODULE_ID, setting));
     const root = document.documentElement;
-    for (const { id } of features) root.classList.toggle(`spell-glow-enable-${id}`, active[id]);
     root.classList.toggle("spell-glow-any-enabled", Object.values(active).some(Boolean));
-    root.classList.add("spell-glow-features-ready");
     markSurfaces(document.body);
     // Classify newly opened windows before their controls or refraction effects are initialized.
     new MutationObserver(records => {
@@ -198,5 +196,5 @@ const SpellGlowStyles = (() => {
   });
   Hooks.once("ready", () => markSurfaces(document.body));
 
-  return Object.freeze({ enabled: feature => active[feature] === true, isStyled, markSurfaces });
+  return Object.freeze({ enabled: feature => active[feature] === true, isStyled });
 })();

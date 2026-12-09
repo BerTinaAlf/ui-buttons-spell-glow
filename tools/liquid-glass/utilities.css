@@ -1,7 +1,0 @@
-/* No Tailwind preflight: Foundry owns the rest of the page. */
-@import "tailwindcss/theme.css";
-@import "tailwindcss/utilities.css" source(none);
-@source "../../scripts/vendor/liquid-glass/glass-button.tsx";
-@source "../../scripts/vendor/liquid-glass/glass-layer.tsx";
-@source "./hotbar.tsx";
-@custom-variant dark (&:where(.theme-dark, .theme-dark *, .dark, .dark *));
