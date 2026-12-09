@@ -1,0 +1,2 @@
+# Preserve the exact bytes of copied upstream components on Windows checkouts.
+scripts/vendor/liquid-glass/* -text

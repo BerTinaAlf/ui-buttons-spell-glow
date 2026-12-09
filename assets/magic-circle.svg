@@ -18,7 +18,7 @@
       <path d="M0 -14 L3 -3 L14 0 L3 3 L0 14 L-3 3 L-14 0 L-3 -3 Z"/>
     </g>
   </defs>
-  <g fill="none" stroke="#ffe4a3" stroke-linecap="round" stroke-linejoin="round" filter="url(#soft-glow)" opacity="0.34">
+  <g fill="none" stroke="#ffe4a3" stroke-linecap="round" stroke-linejoin="round" filter="url(#soft-glow)" opacity="0.15">
     <circle cx="512" cy="512" r="392" stroke-width="8"/>
     <circle cx="512" cy="512" r="365" stroke-width="2.8"/>
     <circle cx="512" cy="512" r="300" stroke-width="3"/>
@@ -42,7 +42,7 @@
     <path d="M512 364 L549 475 L666 476 L572 543 L607 656 L512 587 L417 656 L452 543 L358 476 L475 475 Z" stroke-width="2.2" opacity="0.72"/>
     <path d="M512 246 C610 316 706 414 778 512 C706 610 610 708 512 778 C414 708 318 610 246 512 C318 414 414 316 512 246 Z" stroke-width="2" opacity="0.52"/>
   </g>
-  <g fill="#ffe4a3" stroke="#ffe4a3" filter="url(#soft-glow)" opacity="0.3">
+  <g fill="#ffe4a3" stroke="#ffe4a3" filter="url(#soft-glow)" opacity="0.13">
     <use href="#small-star" transform="translate(314 250) scale(0.8)"/>
     <use href="#small-star" transform="translate(710 285) scale(0.55)"/>
     <use href="#small-star" transform="translate(770 640) scale(0.75)"/>

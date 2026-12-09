@@ -11,12 +11,6 @@ const SPELL_BUTTON_SELECTOR = [
   ".tabs .item"
 ].join(",");
 
-const MODULE_ID = "ui-buttons-spell-glow";
-const UNSTYLED_SHEET_CLASS = "spell-glow-unstyled-sheet";
-const UNSTYLED_SHEET_SELECTOR = `.${UNSTYLED_SHEET_CLASS}, `
-  + '#simple-quest, [id^="simple-quest-"], #sq-timeline, .simple-quest-journal-page, .simple-quest-dialog, '
-  + ".simple-quest-welcome-screen, .simple-quest-map-image, .simple-quest-modal, .chat-message:has(.simple-quest-message), "
-  + ".spell-glow-character-sheets .sheet.actor.character:not(.spell-glow-character-sheet)";
 const PLAYER_SIDEBAR_TABS_SETTING = "playerSidebarTabs";
 const PLAYER_SIDEBAR_REPORTS_SETTING = "playerSidebarReports";
 const PLAYER_SIDEBAR_SOCKET = `module.${MODULE_ID}`;
@@ -301,99 +295,6 @@ Hooks.once("init", () => {
   });
 });
 
-Hooks.once("setup", () => {
-  if (game.system.id !== "dnd5e") return;
-
-  const { actor: actorApplications, item: itemApplications } = game.dnd5e?.applications ?? {};
-  const { CharacterActorSheet, NPCActorSheet } = actorApplications ?? {};
-  const { ItemSheet5e, ContainerSheet } = itemApplications ?? {};
-  if (!CharacterActorSheet || !NPCActorSheet || !ItemSheet5e || !ContainerSheet) return;
-
-  const glassTheme = { classes: ["themed", "theme-dark"] };
-  class SpellCharacterSheet extends CharacterActorSheet {
-    static DEFAULT_OPTIONS = { classes: [...glassTheme.classes, "spell-glow-character-sheet"] };
-  }
-  class SpellNPCSheet extends NPCActorSheet {
-    static DEFAULT_OPTIONS = glassTheme;
-  }
-  class SpellItemSheet extends ItemSheet5e {
-    static DEFAULT_OPTIONS = glassTheme;
-  }
-  class SpellContainerSheet extends ContainerSheet {
-    static DEFAULT_OPTIONS = glassTheme;
-  }
-
-  const { DocumentSheetConfig } = foundry.applications.apps;
-  const nonContainerTypes = game.documentTypes.Item.filter(type => type !== "container");
-  const sheets = [
-    { document: Actor, sheet: SpellCharacterSheet, types: ["character"], label: "法术角色卡" },
-    { document: Actor, sheet: SpellNPCSheet, types: ["npc"], label: "法术NPC卡" },
-    { document: Item, sheet: SpellItemSheet, types: nonContainerTypes, label: "法术物品卡" },
-    { document: Item, sheet: SpellContainerSheet, types: ["container"], label: "法术物品卡" }
-  ];
-  for (const { document, sheet, types, label } of sheets) {
-    DocumentSheetConfig.registerSheet(document, MODULE_ID, sheet, { types, label, themes: null, makeDefault: true });
-  }
-  document.documentElement.classList.add("spell-glow-character-sheets");
-
-  const styledSheets = new Set(sheets.map(({ sheet }) => sheet));
-  const systemActorSheets = new Set(Object.values(actorApplications));
-
-  Hooks.on("renderDocumentSheetConfig", (app, _html, _context, options) => {
-    const { form, document: { documentName, type } } = app;
-    const entries = CONFIG[documentName].sheetClasses?.[type] ?? {};
-    if (!options.isFirstRender || !Object.values(entries).some(entry => styledSheets.has(entry.cls))) return;
-
-    const themeFields = ["theme", "defaultTheme"];
-    let selectedThemes;
-    form.addEventListener("change", () => {
-      selectedThemes = themeFields.map(name => form.elements[name].value);
-    }, true);
-
-    // Foundry rebuilds the options from the sheet types that were selected when the form opened.
-    form.addEventListener("change", () => {
-      const { sheetClass, defaultClass } = form.elements;
-      const choices = [sheetClass.value || defaultClass.value, defaultClass.value];
-      for (const [index, name] of themeFields.entries()) {
-        const input = form.elements[name];
-        const field = new foundry.data.fields.StringField({ choices: entries[choices[index]]?.themes ?? {} });
-        input.replaceChildren(...field.toInput({ localize: true, blank: "Default" }).children);
-        input.value = selectedThemes[index];
-        if (input.selectedIndex < 0) input.value = "";
-      }
-    });
-  });
-
-  function keepsOwnStyles(sheet) {
-    const { documentName, type } = sheet.document ?? {};
-    if (documentName !== "Actor" && documentName !== "Item") return false;
-    if (styledSheets.has(sheet.constructor)) return false;
-    if (documentName === "Actor" && type !== "character" && type !== "npc" && systemActorSheets.has(sheet.constructor)) {
-      return false;
-    }
-
-    // Modules can register under the dnd5e namespace, so compare the actual sheet classes.
-    const entries = Object.values(CONFIG[documentName].sheetClasses?.[type] ?? {});
-    return entries.some(entry => entry.cls === sheet.constructor);
-  }
-
-  Hooks.on("preRenderDocumentSheetV2", (sheet, _context, options) => {
-    if (!options.isFirstRender || !keepsOwnStyles(sheet)) return;
-    const classes = sheet.options.classes;
-    if (!classes.includes(UNSTYLED_SHEET_CLASS)) classes.push(UNSTYLED_SHEET_CLASS);
-  });
-
-  function markSheet(sheet) {
-    if (!keepsOwnStyles(sheet)) return;
-    const element = sheet.element?.[0] ?? sheet.element;
-    element?.classList.add(UNSTYLED_SHEET_CLASS);
-  }
-
-  Hooks.on("renderDocumentSheetV2", markSheet);
-  Hooks.on("renderActorSheet", markSheet);
-  Hooks.on("renderItemSheet", markSheet);
-});
-
 Hooks.once("ready", () => {
   const activeModules = Array.from(game.modules.values()).filter(module => module.active)
     .map(module => `${module.id}@${module.version}`).sort();
@@ -427,6 +328,7 @@ Hooks.on("updateSetting", (setting) => {
 
 Hooks.on("renderActorSheetV2", (sheet, html) => {
   if (!html.matches(".dnd5e2.sheet.actor")) return;
+  if (!SpellGlowStyles.isStyled(html)) return;
   const { CharacterActorSheet, NPCActorSheet } = game.dnd5e?.applications?.actor ?? {};
   if (html.matches(UNSTYLED_SHEET_SELECTOR) && sheet.constructor !== CharacterActorSheet && sheet.constructor !== NPCActorSheet) return;
 
@@ -463,7 +365,7 @@ document.addEventListener(
   (event) => {
     const button = event.target.closest(SPELL_BUTTON_SELECTOR);
 
-    if (!button || button.closest(UNSTYLED_SHEET_SELECTOR)) return;
+    if (!button || !SpellGlowStyles.isStyled(button)) return;
 
     button.classList.remove("spell-casting");
     void button.offsetWidth;

@@ -1,0 +1,23 @@
+<form class="spell-glow-feature-config">
+  <p class="spell-glow-feature-note">由 GM 为整个世界统一设置。首次启用默认开启全部功能。</p>
+  <div class="form-group">
+    <label for="spell-glow-feature-preset">外观预设</label>
+    <select id="spell-glow-feature-preset" name="preset">
+      {{#each presets}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+    </select>
+  </div>
+  <fieldset>
+    <legend>启用的功能</legend>
+    {{#each features}}
+    <label class="spell-glow-feature-option">
+      <input type="checkbox" name="{{id}}" {{#if checked}}checked{{/if}}>
+      <span><strong>{{label}}</strong>{{#if hint}}<small>{{hint}}</small>{{/if}}</span>
+    </label>
+    {{/each}}
+  </fieldset>
+  <p class="spell-glow-feature-note">滑块、复选框和按钮效果跟随所在区域。关闭后恢复该区域原有外观；第三方卡片保留自己的样式。</p>
+  <p class="spell-glow-feature-note">保存后可确认刷新所有在线客户端，使 GM 和玩家使用同一套设置。若暂不刷新，设置会在下次加载时生效。</p>
+  <footer class="sheet-footer flexrow">
+    <button type="submit"><i class="fas fa-save" aria-hidden="true"></i> 保存设置</button>
+  </footer>
+</form>

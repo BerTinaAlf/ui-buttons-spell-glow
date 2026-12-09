@@ -3,14 +3,38 @@
 (() => {
   const unstyledSheet = `:is(${UNSTYLED_SHEET_SELECTOR})`;
   const styled = `:not(:where(${unstyledSheet}, ${unstyledSheet} *))`;
+  const hotbarCardSelector = "#hotbar #action-bar > .slot";
   const panelSelector = ":is(.app, .application, .window-app, .dialog, .sheet, .sidebar-popout)"
     + `:not(.menu-dialog)${styled}:has(> .window-content),`
     + " #sidebar-content, #players, #navigation,"
-    + " #scene-navigation .scene-navigation-menu .scene, #scene-navigation-expand";
+    + ` #scene-navigation .scene-navigation-menu .scene, #scene-navigation-expand, ${hotbarCardSelector}`;
   const svgNamespace = "http://www.w3.org/2000/svg";
   const filterProperty = "--spell-card-filter";
   const clampUnit = value => Math.max(0, Math.min(1, value));
+  const hotbarStylesheet = new URL("../styles/liquid-glass-hotbar.css", document.currentScript.src).href;
   let controlRenderer;
+
+  function enableHotbar() {
+    if (!SpellGlowStyles.enabled("ui")) return;
+    const stylesheet = new Promise((resolve, reject) => {
+      const link = document.createElement("link");
+      link.rel = "stylesheet";
+      link.href = hotbarStylesheet;
+      link.onload = resolve;
+      link.onerror = reject;
+      document.head.append(link);
+    });
+    void Promise.all([stylesheet, import("./vendor/liquid-glass-hotbar.mjs")])
+      .then(([, api]) => {
+        const refresh = () => api.refreshHotbar(document.getElementById("hotbar"));
+        Hooks.on("renderHotbar", refresh);
+        Hooks.on("closeHotbar", () => api.refreshHotbar(null));
+        refresh();
+      })
+      .catch(error => {
+        console.error(`${MODULE_ID} | Could not initialize upstream Liquid Glass hotbar`, error);
+      });
+  }
 
   function getControlRenderer() {
     return controlRenderer ??= import("./vendor/liquid-glass-slider.mjs").then(async api => ({
@@ -185,7 +209,8 @@
     }
 
     function isEnabled(input) {
-      return !forcedColors.matches && input.matches?.(selector) && !input.matches(":disabled, [readonly]");
+      return !forcedColors.matches && input.matches?.(selector) && SpellGlowStyles.isStyled(input)
+        && !input.matches(":disabled, [readonly]");
     }
 
     document.addEventListener("pointerdown", ({ target, button, isPrimary }) => {
@@ -336,7 +361,7 @@
     }, true);
 
     function renderSwitch(toggle) {
-      if (switches.has(toggle)) return;
+      if (switches.has(toggle) || !SpellGlowStyles.isStyled(toggle)) return;
       const state = {};
       switches.set(toggle, state);
       void getControlRenderer().then(async engine => {
@@ -464,10 +489,9 @@
     return element;
   }
 
-  function enableVolumeSliders(fillColor) {
-    const selector = ".playlists-sidebar .global-volume range-picker.global-volume-slider";
+  function enableRangeSliders(fillColor) {
+    const selector = 'input[type="range"]' + styled;
     const sliders = new Map();
-    const releases = new Map();
     const unit = 6 / 32;
     const margin = 80 * unit;
     const height = (80 + 220) * unit;
@@ -475,31 +499,49 @@
     const held = { w: 245, h: 120 };
     const clamp = clampUnit;
 
-    const resizeObserver = new ResizeObserver(entries => {
-      for (const { target, contentRect } of entries) {
-        const slider = sliders.get(target);
-        if (!slider || !contentRect.width) continue;
-        slider.width = contentRect.width;
-        slider.view?.invalidate();
-      }
+    const resizeObserver = new ResizeObserver(() => {
+      for (const [input, slider] of sliders) updateGeometry(input, slider);
     });
 
-    function setProgress(picker, slider, fraction) {
+    function getFraction(input) {
+      const min = Number(input.min || 0);
+      const span = Number(input.max || 100) - min;
+      return span > 0 ? clamp((input.valueAsNumber - min) / span) : 0;
+    }
+
+    function setProgress(input, slider) {
+      const fraction = getFraction(input);
       slider.fraction = fraction;
-      picker.style.setProperty("--spell-volume-progress", fraction);
+      input.style.setProperty("--spell-volume-progress", fraction);
+      slider.visual.style.setProperty("--spell-volume-progress", fraction);
       slider.view?.invalidate();
     }
 
-    function renderSlider(picker, slider) {
+    function updateGeometry(input, slider) {
+      const { visual } = slider;
+      slider.width = Math.max(1, input.clientWidth);
+      Object.assign(visual.style, {
+        left: `${input.offsetLeft + input.clientLeft}px`, top: `${input.offsetTop + input.clientTop}px`,
+        width: `${input.clientWidth}px`, height: `${input.clientHeight}px`,
+        display: input.getClientRects().length ? "" : "none"
+      });
+      const reversed = getComputedStyle(input).direction === "rtl";
+      visual.classList.toggle("spell-range-reversed", reversed);
+      visual.classList.toggle("spell-range-disabled", input.matches(":disabled, [readonly]"));
+      setProgress(input, slider);
+    }
+
+    function renderSlider(input, slider) {
+      const { visual } = slider;
       const canvas = document.createElement("canvas");
       canvas.className = "spell-volume-canvas";
       canvas.dataset.theme = "dark";
       canvas.setAttribute("aria-hidden", "true");
       canvas.style.setProperty("--spell-volume-canvas-margin", `${margin}px`);
       canvas.style.height = `${height}px`;
-      picker.append(canvas);
+      visual.append(canvas);
       void getControlRenderer().then(async engine => {
-        if (!engine || !picker.isConnected) {
+        if (!engine || sliders.get(input) !== slider) {
           canvas.remove();
           return;
         }
@@ -511,7 +553,7 @@
           unit,
           cursorLight: true,
           step(dt, reduced) {
-            const pressTarget = Number(!!slider.drag);
+            const pressTarget = Number(slider.pressed);
             if (reduced) {
               position.x = slider.fraction;
               position.v = 0;
@@ -534,11 +576,9 @@
             const amount = clamp(press.x);
             const inset = Math.min(length / 2, lens.hx * (1 - 0.44 * amount));
             const center = Math.min(length - inset, Math.max(inset, position.x * length - 22 * amount));
-            slider.center = center * unit;
-            slider.hitRadius = (lens.hx + 8) * unit;
             api.drawTrack(context, {
               x: margin, y: margin, length: slider.width, height: 32 * unit,
-              fillEnd: margin + slider.center, track: tokens.track, accent: fillColor
+              fillEnd: margin + center * unit, track: tokens.track, accent: fillColor
             });
             return {
               ...lens, x: 80 + center, y: 80,
@@ -547,116 +587,111 @@
             };
           }
         }));
-        if (!picker.isConnected) {
+        if (sliders.get(input) !== slider) {
           view.dispose();
           return;
         }
         slider.view = view;
-        picker.classList.add("spell-volume-rendered");
+        input.classList.add("spell-range-rendered");
+        visual.classList.add("spell-range-rendered");
       }).catch(() => canvas.remove());
     }
 
-    function styleSlider(picker, input) {
-      const min = Number(input.min || 0);
-      const span = Number(input.max || 100) - min;
-      const getFraction = value => span > 0 ? clamp((value - min) / span) : 0;
-      const fraction = getFraction(input.valueAsNumber);
-      const previous = releases.get(picker.name);
-      const reuse = previous?.value === input.valueAsNumber && performance.now() < previous.expires;
-      if (reuse) releases.delete(picker.name);
+    function styleSlider(input) {
+      const parent = input.parentElement;
+      if (!parent || !SpellGlowStyles.isStyled(input) || !getComputedStyle(input).writingMode.startsWith("horizontal")
+        || input.getAttribute("orient") === "vertical") return;
+      if (getComputedStyle(parent).position === "static") parent.classList.add("spell-range-anchor");
+      // Keep native inputs directly inside range-picker and forms, including their number fields and listeners.
+      const visual = document.createElement("span");
+      visual.className = "spell-range-visual";
+      visual.setAttribute("aria-hidden", "true");
+      parent.append(visual);
+      input.classList.add("spell-glass-range");
+      const fraction = getFraction(input);
       const slider = {
-        fraction, width: Math.max(1, picker.clientWidth),
-        position: reuse ? previous.position : { x: fraction, v: 0 },
-        press: reuse ? previous.press : { x: 0, v: 0 },
-        stretch: reuse ? previous.stretch : 0
+        visual, parent, fraction, width: 1, position: { x: fraction, v: 0 },
+        press: { x: 0, v: 0 }, stretch: 0, pressed: false
       };
-      sliders.set(picker, slider);
-      resizeObserver.observe(picker);
-      setProgress(picker, slider, fraction);
+      sliders.set(input, slider);
+      resizeObserver.observe(input);
+      resizeObserver.observe(parent);
       const lens = document.createElement("span");
       lens.className = "spell-volume-lens";
       lens.setAttribute("aria-hidden", "true");
-      picker.append(lens);
-      renderSlider(picker, slider);
+      visual.append(lens);
+      updateGeometry(input, slider);
+      renderSlider(input, slider);
+    }
 
-      input.addEventListener("pointerdown", event => {
-        if (!event.isPrimary || event.button !== 0 || slider.drag || input.disabled) return;
-        const bounds = input.getBoundingClientRect();
-        const x = (event.clientX - bounds.left) * slider.width / bounds.width;
-        const center = slider.center ?? lens.offsetLeft;
-        const grabbed = Math.abs(x - center) <= (slider.hitRadius ?? 12);
-        const start = grabbed ? slider.fraction : clamp(x / slider.width);
-        slider.drag = { id: event.pointerId, x: event.clientX, start, travel: bounds.width };
-        picker.classList.add("spell-volume-pressed");
-        input.focus({ preventScroll: true });
-        input.setPointerCapture(event.pointerId);
-        setProgress(picker, slider, start);
-        event.preventDefault();
-      });
-      input.addEventListener("pointermove", event => {
-        const drag = slider.drag;
-        if (drag?.id !== event.pointerId) return;
-        setProgress(picker, slider, clamp(drag.start + (event.clientX - drag.x) / drag.travel));
-      });
-
-      function endDrag(event) {
-        const drag = slider.drag;
-        if (drag?.id !== event.pointerId) return;
-        slider.drag = null;
-        picker.classList.remove("spell-volume-pressed");
-        if (event.type !== "pointerup") {
-          setProgress(picker, slider, getFraction(input.valueAsNumber));
-          return;
+    function refreshSliders() {
+      for (const [input, slider] of sliders) {
+        if (input.isConnected && input.matches(selector) && input.parentElement === slider.parent && slider.visual.isConnected) {
+          updateGeometry(input, slider);
+          continue;
         }
-        const value = clamp(drag.start + (event.clientX - drag.x) / drag.travel);
-        const original = input.valueAsNumber;
-        // The native range setter applies min, max and step before Foundry commits the value.
-        input.valueAsNumber = min + value * span;
-        const snapped = input.valueAsNumber;
-        setProgress(picker, slider, getFraction(snapped));
-        if (snapped === original) return;
-        // The saved setting can replace the DOM; pass the moving lens to its replacement.
-        const released = {
-          value: snapped, expires: performance.now() + 500,
-          position: { ...slider.position }, press: { ...slider.press }, stretch: slider.stretch
-        };
-        releases.set(picker.name, released);
-        window.setTimeout(() => {
-          if (releases.get(picker.name) === released) releases.delete(picker.name);
-        }, 500);
-        picker.value = snapped;
+        resizeObserver.unobserve(input);
+        slider.view?.dispose();
+        slider.visual.remove();
+        input.classList.remove("spell-glass-range", "spell-range-rendered");
+        input.style.removeProperty("--spell-volume-progress");
+        sliders.delete(input);
+        if (![...sliders.values()].some(other => other.parent === slider.parent)) {
+          resizeObserver.unobserve(slider.parent);
+          slider.parent.classList.remove("spell-range-anchor");
+        }
       }
-      input.addEventListener("pointerup", endDrag);
-      input.addEventListener("pointercancel", endDrag);
-      input.addEventListener("lostpointercapture", endDrag);
-      input.addEventListener("input", () => {
-        if (!slider.drag) setProgress(picker, slider, getFraction(input.valueAsNumber));
+      for (const input of document.querySelectorAll(selector)) {
+        if (!sliders.has(input)) styleSlider(input);
+      }
+    }
+
+    let frame;
+    function scheduleRefresh() {
+      frame ??= requestAnimationFrame(() => {
+        frame = undefined;
+        refreshSliders();
       });
     }
 
-    function styleSliders(root) {
-      for (const picker of root.querySelectorAll(selector)) {
-        if (sliders.has(picker)) continue;
-        const input = picker.querySelector('input[type="range"]');
-        if (input) styleSlider(picker, input);
+    // Native pointer and keyboard events retain each system/module's preview, snapping and save behavior.
+    document.addEventListener("pointerdown", event => {
+      const slider = sliders.get(event.target);
+      if (!slider || !event.isPrimary || event.button !== 0 || event.target.matches(":disabled, [readonly]")) return;
+      slider.pressed = true;
+      slider.pointerId = event.pointerId;
+      slider.visual.classList.add("spell-volume-pressed");
+      slider.view?.invalidate();
+    }, true);
+    function release(event) {
+      for (const slider of sliders.values()) {
+        if (!slider.pressed || (event.type !== "blur" && slider.pointerId !== event.pointerId)) continue;
+        slider.pressed = false;
+        slider.visual.classList.remove("spell-volume-pressed");
+        slider.view?.invalidate();
       }
     }
-
-    new MutationObserver(records => {
-      if (!records.some(record => record.removedNodes.length)) return;
-      for (const [picker, slider] of sliders) {
-        if (picker.isConnected) continue;
-        resizeObserver.unobserve(picker);
-        slider.view?.dispose();
-        sliders.delete(picker);
-      }
-    }).observe(document.body, { childList: true, subtree: true });
-    Hooks.on("renderPlaylistDirectory", app => styleSliders(app.element?.[0] ?? app.element ?? document));
-    styleSliders(document);
+    window.addEventListener("pointerup", release, true);
+    window.addEventListener("pointercancel", release, true);
+    window.addEventListener("blur", release);
+    for (const type of ["input", "change"]) {
+      document.addEventListener(type, event => {
+        const slider = sliders.get(event.target);
+        if (slider) setProgress(event.target, slider);
+        // range-picker refreshes its range after dispatching changes from its number field.
+        if (event.target.closest?.("range-picker")) scheduleRefresh();
+      }, true);
+    }
+    document.addEventListener("reset", scheduleRefresh, true);
+    new MutationObserver(scheduleRefresh).observe(document.body, {
+      childList: true, subtree: true, attributes: true,
+      attributeFilter: ["class", "type", "min", "max", "step", "value", "disabled", "readonly", "dir"]
+    });
+    refreshSliders();
   }
 
   // Translate the upstream rounded-box distance and 12th-power rim bend to an SVG displacement map.
-  function createRefractionMap(context, width, height, radius, bendX, bendY) {
+  function createRefractionMap(context, width, height, radii, bendX, bendY) {
     const { canvas } = context;
     const resolution = Math.min(1, 480 / Math.max(width, height));
     const mapWidth = Math.max(1, Math.round(width * resolution));
@@ -667,7 +702,7 @@
     const halfWidth = width / 2;
     const halfHeight = height / 2;
     const halfSize = Math.min(halfWidth, halfHeight);
-    radius = Math.min(radius, halfSize);
+    const [topLeft, topRight, bottomRight, bottomLeft] = radii.map(radius => Math.min(radius, halfSize));
     const depth = halfSize * 0.7;
     const scale = Math.max(1, 2 * Math.max(bendX, bendY));
     const redScale = 255 * bendX / scale;
@@ -675,10 +710,13 @@
     const image = context.createImageData(mapWidth, mapHeight);
     for (let y = 0; y < mapHeight; y++) {
       const py = (y + 0.5) * height / mapHeight - halfHeight;
-      const qy = Math.abs(py) - halfHeight + radius;
+      const leftRadius = py < 0 ? topLeft : bottomLeft;
+      const rightRadius = py < 0 ? topRight : bottomRight;
       for (let x = 0; x < mapWidth; x++) {
         const px = (x + 0.5) * width / mapWidth - halfWidth;
+        const radius = px < 0 ? leftRadius : rightRadius;
         const qx = Math.abs(px) - halfWidth + radius;
+        const qy = Math.abs(py) - halfHeight + radius;
         const distance = (qx > 0 && qy > 0 ? Math.sqrt(qx * qx + qy * qy) : Math.max(qx, qy)) - radius;
         const ratio = Math.max(0, 1 - Math.abs(distance) / depth);
         const coverage = Math.min(1, Math.max(0, (1.5 - distance) / 2));
@@ -697,10 +735,12 @@
   }
 
   Hooks.once("ready", () => {
-    const fillColor = getComputedStyle(document.documentElement).getPropertyValue("--spell-volume-fill").trim();
+    if (!document.documentElement.classList.contains("spell-glow-any-enabled")) return;
+    const fillColor = getComputedStyle(document.documentElement).getPropertyValue("--spell-volume-fill").trim() || "#929dc2";
     void enableCheckboxes(fillColor).catch(() => {});
     enableModeSwitch();
-    enableVolumeSliders(fillColor);
+    enableRangeSliders(fillColor);
+    enableHotbar();
 
     // SVG backdrop displacement is available in Chromium. CSS supplies the frost on other engines.
     if (!/Chrom(?:e|ium)\//.test(navigator.userAgent) || !CSS.supports("backdrop-filter", 'url("#spell-card")')) return;
@@ -716,9 +756,29 @@
 
     let nextId = 0;
     const panels = new Map();
+    const hotbarFilters = new Map();
 
     function createMapImage(result, href) {
       return svgElement("feImage", { width: "100%", height: "100%", result, preserveAspectRatio: "none", href });
+    }
+
+    function createFilter(map) {
+      const id = `spell-glass-card-${++nextId}`;
+      const filter = svgElement("filter", { id, x: 0, y: 0, width: "100%", height: "100%", primitiveUnits: "objectBoundingBox", "color-interpolation-filters": "sRGB" });
+      const image = createMapImage("map", map.href);
+      const displacement = svgElement("feDisplacementMap", { in: "SourceGraphic", in2: "map", xChannelSelector: "R", yChannelSelector: "G", scale: map.scale });
+      filter.append(image, displacement);
+      defs.append(filter);
+      return { filter, image, displacement, value: `url("#${id}") blur(3px) saturate(1.5)` };
+    }
+
+    function releaseHotbarFilter(card) {
+      const shared = card.sharedFilter;
+      if (!shared) return;
+      shared.users -= 1;
+      if (shared.users > 0) return;
+      shared.filter.remove();
+      hotbarFilters.delete(card.geometry);
     }
 
     async function transitionMap(panel, card, map, geometry) {
@@ -784,26 +844,39 @@
       const { offsetWidth: width, offsetHeight: height } = panel;
       if (!width || !height) return;
 
-      const radius = Number.parseFloat(getComputedStyle(panel).borderTopLeftRadius) || 0;
+      const style = getComputedStyle(panel);
+      const radii = [style.borderTopLeftRadius, style.borderTopRightRadius,
+        style.borderBottomRightRadius, style.borderBottomLeftRadius].map(radius => Number.parseFloat(radius) || 0);
       const bendX = Math.min(window.innerWidth * 0.065, width * 0.35, 44);
       const bendY = Math.min(window.innerHeight * 0.065, height * 0.35, 44);
-      const geometry = `${width}/${height}/${radius}/${bendX}/${bendY}`;
+      const geometry = `${width}/${height}/${radii.join(",")}/${bendX}/${bendY}`;
       if (geometry === card.geometry) return;
-      const map = createRefractionMap(context, width, height, radius, bendX, bendY);
+
+      if (panel.matches(hotbarCardSelector)) {
+        // The slots share the same displacement map. Chromium composites each live backdrop.
+        releaseHotbarFilter(card);
+        let shared = hotbarFilters.get(geometry);
+        if (!shared) {
+          shared = { ...createFilter(createRefractionMap(context, width, height, radii, bendX, bendY)), users: 0 };
+          hotbarFilters.set(geometry, shared);
+        }
+        shared.users++;
+        card.sharedFilter = shared;
+        card.geometry = geometry;
+        panel.style.setProperty(filterProperty, shared.value);
+        return;
+      }
+
+      const map = createRefractionMap(context, width, height, radii, bendX, bendY);
 
       if (card.filter) {
         void transitionMap(panel, card, map, geometry);
         return;
       }
 
-      const id = `spell-glass-card-${++nextId}`;
       // The normalized map stretches with the window until its rim is recalibrated.
-      card.filter = svgElement("filter", { id, x: 0, y: 0, width: "100%", height: "100%", primitiveUnits: "objectBoundingBox", "color-interpolation-filters": "sRGB" });
-      card.image = createMapImage("map", map.href);
-      card.displacement = svgElement("feDisplacementMap", { in: "SourceGraphic", in2: "map", xChannelSelector: "R", yChannelSelector: "G", scale: map.scale });
-      card.filter.append(card.image, card.displacement);
-      defs.append(card.filter);
-      panel.style.setProperty(filterProperty, `url("#${id}") blur(3px) saturate(1.5)`);
+      Object.assign(card, createFilter(map));
+      panel.style.setProperty(filterProperty, card.value);
       card.geometry = geometry;
     }
 
@@ -820,7 +893,7 @@
     });
 
     function observe(panel) {
-      if (panels.has(panel)) return;
+      if (panels.has(panel) || !SpellGlowStyles.isStyled(panel)) return;
       panels.set(panel, {});
       resizeObserver.observe(panel, { box: "border-box" });
     }
@@ -841,6 +914,7 @@
         window.cancelAnimationFrame(card.frame);
         resizeObserver.unobserve(panel);
         card.filter?.remove();
+        releaseHotbarFilter(card);
         panel.style.removeProperty(filterProperty);
         panels.delete(panel);
       }

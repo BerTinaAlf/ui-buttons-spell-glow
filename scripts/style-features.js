@@ -1,0 +1,202 @@
+const MODULE_ID = "ui-buttons-spell-glow";
+const UNSTYLED_SHEET_CLASS = "spell-glow-unstyled-sheet";
+const UNSTYLED_SHEET_SELECTOR = `.${UNSTYLED_SHEET_CLASS}, .spell-glow-feature-disabled, `
+  + '#simple-quest, [id^="simple-quest-"], #sq-timeline, .simple-quest-journal-page, .simple-quest-dialog, '
+  + ".simple-quest-welcome-screen, .simple-quest-map-image, .simple-quest-modal, .chat-message:has(.simple-quest-message), "
+  + ".spell-glow-character-sheets .sheet.actor.character:not(.spell-glow-character-sheet)";
+
+// One world setting controls the six independent surfaces. Shared controls follow their owning surface.
+const SpellGlowStyles = (() => {
+  const setting = "styleFeatures";
+  const features = [
+    { id: "ui", label: "桌面 UI", hint: "左右工具栏、场景导航、玩家列表、聊天、宏快捷栏等。" },
+    { id: "character", label: "法术角色卡" },
+    { id: "npc", label: "法术 NPC 卡" },
+    { id: "item", label: "法术物品卡" },
+    { id: "journal", label: "日志窗口" },
+    { id: "windows", label: "其他窗口玻璃底", hint: "设置、宏、确认弹窗、队伍卡等其他窗口的玻璃底、字体和控件。" }
+  ];
+  const defaults = Object.fromEntries(features.map(({ id }) => [id, true]));
+  const presets = [
+    { id: "full", label: "完整法术风格", values: defaults },
+    { id: "character", label: "仅法术角色卡", values: { character: true } },
+    { id: "ui", label: "仅桌面 UI", values: { ui: true } }
+  ];
+  const uiSelector = "#ui-left, #ui-right, #ui-top, #hotbar, #bg3-hotbar-container, #players, #navigation, "
+    + "#scene-navigation, #sidebar, #sidebar-content, #sidebar-tabs, #controls, #scene-controls, #notifications, "
+    + "#pause, #tooltip, #context-menu, #chat-notifications, #tokenbar, #ib-hud-layer, #ib-action-root, "
+    + "#ib-sub-menu-container, .sidebar-popout, .visual-active-effects.panel";
+  const windowSelector = ":is(.app, .application, .window-app, .dialog, .sheet):has(> .window-content), dialog.menu-dialog";
+  const surfaceSelector = `${uiSelector}, ${windowSelector}`;
+  let active = { ...defaults };
+
+  function normalize(value) {
+    return Object.fromEntries(features.map(({ id }) => [id, value?.[id] !== false]));
+  }
+
+  function presetValues(preset) {
+    return Object.fromEntries(features.map(({ id }) => [id, preset.values[id] === true]));
+  }
+
+  function getPreset(value) {
+    return presets.find(preset => features.every(({ id }) => value[id] === presetValues(preset)[id]))?.id ?? "custom";
+  }
+
+  function featureForSurface(element) {
+    if (element.matches(".sheet.actor.character, .spell-glow-feature-character")) return "character";
+    if (element.matches(".sheet.actor.npc, .spell-glow-feature-npc")) return "npc";
+    if (element.matches(".sheet.item, .spell-glow-feature-item")) return "item";
+    if (element.matches(".journal-entry, .journal-entry-page, .spell-glow-feature-journal")) return "journal";
+    if (element.matches(uiSelector)) return "ui";
+    return "windows";
+  }
+
+  function featureForApp(app) {
+    const doc = app.document ?? app.object;
+    if (doc?.documentName === "Actor" && doc.type === "character") return "character";
+    if (doc?.documentName === "Actor" && doc.type === "npc") return "npc";
+    if (doc?.documentName === "Item") return "item";
+    if (["JournalEntry", "JournalEntryPage"].includes(doc?.documentName)) return "journal";
+    return null;
+  }
+
+  function markSurface(element) {
+    const feature = featureForSurface(element);
+    element.classList.toggle("spell-glow-feature-disabled", !active[feature]);
+  }
+
+  function markSurfaces(root) {
+    if (!(root instanceof Element)) return;
+    if (root.matches(surfaceSelector)) markSurface(root);
+    for (const element of root.querySelectorAll(surfaceSelector)) markSurface(element);
+  }
+
+  function isStyled(element) {
+    if (!(element instanceof Element) || element.closest(UNSTYLED_SHEET_SELECTOR)) return false;
+    const surface = element.closest(surfaceSelector);
+    return active[surface ? featureForSurface(surface) : "ui"];
+  }
+
+  function lockDarkTheme() {
+    if (!game.settings.settings?.has("core.uiConfig") || typeof game.configureUI !== "function") return;
+    const darkConfig = config => ({
+      ...config, colorScheme: { ...config?.colorScheme, interface: "dark", applications: "dark" }
+    });
+    const getSetting = game.settings.get;
+    // Core reads the preference when creating sidebars and sheets as well as when configuring the page.
+    // Override its effective value for this session without changing the user's saved preference.
+    game.settings.get = function(namespace, key, options) {
+      const value = Reflect.apply(getSetting, this, arguments);
+      if (namespace !== "core" || key !== "uiConfig" || options?.document) return value;
+      return darkConfig(value);
+    };
+    const configureUI = game.configureUI;
+    // UIConfig previews and its Reset action pass drafts directly, bypassing settings.get.
+    game.configureUI = function(config, ...args) {
+      return configureUI.call(this, darkConfig(config), ...args);
+    };
+    Hooks.on("renderUIConfig", app => {
+      const form = app.form;
+      if (!form) return;
+      const saved = getSetting.call(game.settings, "core", "uiConfig");
+      for (const key of ["interface", "applications"]) {
+        const name = `core.uiConfig.colorScheme.${key}`;
+        const input = form.querySelector(`select[name="${name}"], select[data-spell-glow-theme="${key}"]`);
+        if (!input) continue;
+        input.value = "dark";
+        input.disabled = true;
+        input.title = "法术风格 UI 启用期间固定使用深色主题。";
+        input.dataset.spellGlowTheme = key;
+        input.removeAttribute("name");
+        // Disabled controls are omitted from FormData. Preserve the saved preference when other UI settings are saved.
+        const hidden = form.querySelector(`input[type="hidden"][name="${name}"]`) ?? document.createElement("input");
+        hidden.type = "hidden";
+        hidden.name = name;
+        hidden.value = saved.colorScheme?.[key] ?? "";
+        if (!hidden.isConnected) input.after(hidden);
+      }
+    });
+  }
+
+  class StyleFeaturesConfig extends FormApplication {
+    static get defaultOptions() {
+      return foundry.utils.mergeObject(super.defaultOptions, {
+        id: `${MODULE_ID}-style-features`, title: "法术 UI：模块化",
+        template: `modules/${MODULE_ID}/templates/style-features-config.hbs`,
+        classes: ["spell-glow-feature-window", ...(active.windows ? ["themed", "theme-dark"] : [])],
+        width: 540, height: "auto", closeOnSubmit: true
+      });
+    }
+
+    getData() {
+      const values = normalize(game.settings.get(MODULE_ID, setting));
+      const selected = getPreset(values);
+      return {
+        presets: [...presets, { id: "custom", label: "自定义" }].map(preset => ({
+          ...preset, selected: preset.id === selected
+        })),
+        features: features.map(feature => ({ ...feature, checked: values[feature.id] }))
+      };
+    }
+
+    activateListeners(html) {
+      super.activateListeners(html);
+      const form = this.form;
+      const presetField = form.elements.namedItem("preset");
+      presetField.addEventListener("change", () => {
+        const preset = presets.find(preset => preset.id === presetField.value);
+        if (!preset) return;
+        const values = presetValues(preset);
+        for (const { id } of features) form.elements.namedItem(id).checked = values[id];
+      });
+      for (const { id } of features) form.elements.namedItem(id).addEventListener("change", () => {
+        presetField.value = getPreset(Object.fromEntries(features.map(({ id }) => [id, form.elements.namedItem(id).checked])));
+      });
+    }
+
+    async _updateObject(_event, formData) {
+      if (!game.user.isGM) return;
+      const values = Object.fromEntries(features.map(({ id }) => [id, formData[id] === true]));
+      const previous = normalize(game.settings.get(MODULE_ID, setting));
+      if (features.every(({ id }) => values[id] === previous[id])) return;
+      await game.settings.set(MODULE_ID, setting, values);
+      await foundry.applications.settings.SettingsConfig.reloadConfirm({ world: true });
+    }
+  }
+
+  Hooks.once("init", () => {
+    game.settings.register(MODULE_ID, setting, {
+      scope: "world", config: false, type: Object, default: { ...defaults }, requiresReload: true
+    });
+    game.settings.registerMenu(MODULE_ID, "styleFeaturesConfig", {
+      name: "模块化", label: "选择启用的外观", icon: "fas fa-puzzle-piece", restricted: true,
+      hint: "你想要什么样的外观？",
+      type: StyleFeaturesConfig
+    });
+    active = normalize(game.settings.get(MODULE_ID, setting));
+    const root = document.documentElement;
+    for (const { id } of features) root.classList.toggle(`spell-glow-enable-${id}`, active[id]);
+    root.classList.toggle("spell-glow-any-enabled", Object.values(active).some(Boolean));
+    root.classList.add("spell-glow-features-ready");
+    markSurfaces(document.body);
+    // Classify newly opened windows before their controls or refraction effects are initialized.
+    new MutationObserver(records => {
+      for (const { addedNodes } of records) for (const node of addedNodes) markSurfaces(node);
+    }).observe(document.body, { childList: true, subtree: true });
+  });
+
+  // Foundry registers core.uiConfig after init, before setup and the first UI render.
+  Hooks.once("setup", lockDarkTheme);
+
+  Hooks.on("preRenderApplicationV2", (app, _context, options) => {
+    if (!options.isFirstRender) return;
+    const feature = featureForApp(app);
+    if (!feature) return;
+    const classes = app.options.classes;
+    classes.push(`spell-glow-feature-${feature}`);
+    if (!active[feature] && !classes.includes("spell-glow-feature-disabled")) classes.push("spell-glow-feature-disabled");
+  });
+  Hooks.once("ready", () => markSurfaces(document.body));
+
+  return Object.freeze({ enabled: feature => active[feature] === true, isStyled, markSurfaces });
+})();
