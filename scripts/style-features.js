@@ -34,7 +34,7 @@ const SpellGlowStyles = (() => {
     + "#scene-navigation, #sidebar, #sidebar-content, #sidebar-tabs, #controls, #scene-controls, #notifications, "
     + "#pause, #tooltip, #context-menu, #chat-notifications, #hud, #tokenbar, #ib-hud-layer, #ib-action-root, "
     + "#ib-sub-menu-container, .visual-active-effects.panel, .dice-tray";
-  const windowSelector = ":is(.app, .application, .window-app, .dialog, .sheet):has(> .window-content), dialog.menu-dialog";
+  const framedWindowSelector = ":is(.app, .application, .window-app, .dialog, .sheet, .sidebar-popout):has(> .window-content)";
   const integratedWindowSelector = ".item-piles-app, .item-piles-item-app, .item-piles-trading-sheet, .item-pile-vault";
   const surfaceSelector = `${uiSelector}, ${integratedWindowSelector}`;
   const sheetClasses = new Set();
@@ -66,9 +66,10 @@ const SpellGlowStyles = (() => {
     return null;
   }
 
-  function markSurface(element) {
+  function markSurface(element, framed = element.matches(framedWindowSelector)) {
     const feature = featureForSurface(element);
     element.classList.add("spell-glow-surface");
+    element.classList.toggle("spell-glow-framed-window", framed);
     element.classList.toggle("spell-glow-feature-disabled", !active[feature]);
   }
 
@@ -107,14 +108,15 @@ const SpellGlowStyles = (() => {
       markSurface(element);
       return;
     }
-    const window = element.matches(windowSelector);
+    const framed = element.matches(framedWindowSelector);
+    const window = framed || element.matches("dialog.menu-dialog");
     const templates = applicationTemplates(app);
     const supported = supportsApplication(app, templates);
     element.classList.toggle("spell-glow-external-application", !supported && (window || templates.length > 0));
     if (supported) {
-      if (window) markSurface(element);
+      if (window) markSurface(element, framed);
     } else if (window || templates.length) {
-      element.classList.remove("spell-glow-surface");
+      element.classList.remove("spell-glow-surface", "spell-glow-framed-window");
     }
   }
 
@@ -248,7 +250,9 @@ const SpellGlowStyles = (() => {
   Hooks.on("preRenderApplicationV2", (app, _context, options) => {
     if (!options.isFirstRender) return;
     const classes = app.options.classes;
-    if (app.hasFrame && supportsApplication(app, applicationTemplates(app))) classes.push("spell-glow-surface");
+    if (app.hasFrame && supportsApplication(app, applicationTemplates(app))) {
+      classes.push("spell-glow-surface", "spell-glow-framed-window");
+    }
     const feature = featureForApp(app);
     if (!feature) return;
     classes.push(`spell-glow-feature-${feature}`);

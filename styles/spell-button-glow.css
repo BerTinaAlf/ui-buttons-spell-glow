@@ -6128,6 +6128,11 @@ body.game :is(.item-piles-app, .item-piles-item-app, .item-piles-trading-sheet, 
   white-space: nowrap !important;
 }
 
+/* Hide both switch layers while the window collapses or restores. */
+.dnd5e2.sheet:is(.minimized, .minimizing, .maximizing) > .window-header > slide-toggle.mode-slider {
+  display: none !important;
+}
+
 /* Liquid Glass Switch with the native circular dnd5e wrench as its thumb. */
 .dnd5e2.sheet:not(:is(.minimized, .minimizing, .maximizing)) > .window-header > slide-toggle.mode-slider {
   --slide-toggle-width: 40px;
@@ -6545,7 +6550,7 @@ dialog.application.menu-dialog.prosemirror:has(color-picker) :is(button, .button
 }
 
 /* Liquid Glass Card surface. The optional SVG filter is sized by liquid-glass.js. */
-:is(.app, .application, .window-app, .dialog, .sheet, .sidebar-popout):not(.menu-dialog):has(> .window-content),
+:is(.app, .application, .window-app, .dialog, .sheet, .sidebar-popout):not(.menu-dialog).spell-glow-framed-window,
 #sidebar-content.expanded,
 #players,
 #players:hover,
@@ -6639,7 +6644,7 @@ dialog.application.menu-dialog.prosemirror:has(color-picker) :is(button, .button
   --spell-card-tint: rgba(38, 50, 69, 0.78);
 }
 
-:is(.app, .application, .window-app, .dialog, .sheet, .sidebar-popout):not(.menu-dialog):has(> .window-content) {
+:is(.app, .application, .window-app, .dialog, .sheet, .sidebar-popout):not(.menu-dialog).spell-glow-framed-window {
   & > :is(.window-header, .window-content) {
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
@@ -6678,11 +6683,11 @@ dialog.application.menu-dialog.prosemirror:has(color-picker) :is(button, .button
 }
 
 /* The glass frame replaces the native dnd5e border and shadow for vertical tabs. */
-.dnd5e2:is(.vertical-tabs, .sheet.actor.character):has(> .window-content)::after {
+.dnd5e2:is(.vertical-tabs, .sheet.actor.character).spell-glow-framed-window::after {
   content: none !important;
 }
 
-.dnd5e2.sheet:has(> .window-content) {
+.dnd5e2.sheet.spell-glow-framed-window {
   &::before {
     border-top-left-radius: inherit;
     border-top-right-radius: inherit;
