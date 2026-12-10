@@ -18,8 +18,6 @@
   .spell-glow-feature-disabled,
   .spell-glow-unstyled-sheet,
   .spell-glow-external-application,
-  /* Keep sheet title bar controls native, with the custom edit switch. */
-  .sheet > .window-header > :not(slide-toggle.mode-slider),
   #simple-quest,
   [id^="simple-quest-"],
   #sq-timeline,
@@ -31,6 +29,9 @@
   .chat-message:has(.simple-quest-message),
   :scope.spell-glow-character-sheets .sheet.actor.character:not(.spell-glow-character-sheet)
 ) {
+
+/* The title bar keeps its native layout and icon styling. */
+@scope (:scope) to (.sheet > .window-header > :not(slide-toggle.mode-slider)) {
 
 :scope {
   --spell-ui-border: rgba(184, 210, 255, 0.36);
@@ -1042,11 +1043,14 @@
     inset 0 1px 0 rgba(238, 246, 255, 0.18) !important;
 }
 
+}
+
 /* D&D 5e owns the position and interaction styles of these inventory actions. */
 @scope (:scope) to (.dnd5e2.sheet.actor:is(.encounter, .vehicle) .inventory-element .item-controls > .item-control) {
 
 button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-container button, .sah-portrait-gallery button, .sah-portrait-picker button)):not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.actor button:is(.inspiration, .death-save, .pip, :where(.vehicle) :is(.sidebar-collapser, .create-child))):not(.radio-button),
 .button,
+.sheet > .window-header :where(a.header-button, a.header-control, a.document-id-link),
 .control-tool,
 .scene-control,
 .playlist-control,
@@ -1077,6 +1081,7 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
 
 button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-container button, .sah-portrait-gallery button, .sah-portrait-picker button)):not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.actor button:is(.inspiration, .death-save, .pip)):not(.radio-button) > *,
 .button > *,
+.sheet > .window-header :where(a.header-button, a.header-control, a.document-id-link) > *,
 .control-tool > *,
 .scene-control > *,
 .playlist-control > *,
@@ -1100,6 +1105,7 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
 
 button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-container button, .sah-portrait-gallery button, .sah-portrait-picker button)):not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.actor button:is(.inspiration, .death-save, .pip)):not(.radio-button)::after,
 .button::after,
+.sheet > .window-header :where(a.header-button, a.header-control, a.document-id-link)::after,
 .control-tool::after,
 .scene-control::after,
 .playlist-control::after,
@@ -1141,6 +1147,7 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
 
 button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-container button, .sah-portrait-gallery button, .sah-portrait-picker button)):not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.actor button:is(.inspiration, .death-save, .pip)):not(.radio-button):is(:hover, :focus-visible),
 .button:is(:hover, :focus-visible),
+.sheet > .window-header :where(a.header-button, a.header-control, a.document-id-link):is(:hover, :focus-visible),
 .control-tool:is(:hover, :focus-visible),
 .scene-control:is(:hover, :focus-visible),
 .playlist-control:is(:hover, :focus-visible),
@@ -1167,6 +1174,7 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
 
 button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-container button, .sah-portrait-gallery button, .sah-portrait-picker button)):not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.actor button:is(.inspiration, .death-save, .pip)):not(.radio-button):is(:hover, :focus-visible)::after,
 .button:is(:hover, :focus-visible)::after,
+.sheet > .window-header :where(a.header-button, a.header-control, a.document-id-link):is(:hover, :focus-visible)::after,
 .control-tool:is(:hover, :focus-visible)::after,
 .scene-control:is(:hover, :focus-visible)::after,
 .playlist-control:is(:hover, :focus-visible)::after,
@@ -1187,6 +1195,7 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
 
 button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-container button, .sah-portrait-gallery button, .sah-portrait-picker button)):not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.actor button:is(.inspiration, .death-save, .pip)):not(.radio-button):active,
 .button:active,
+.sheet > .window-header :where(a.header-button, a.header-control, a.document-id-link):active,
 .control-tool:active,
 .scene-control:active,
 .playlist-control:active,
@@ -1202,6 +1211,7 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
 
 button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-container button, .sah-portrait-gallery button, .sah-portrait-picker button)):not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.actor button:is(.inspiration, .death-save, .pip)):not(.radio-button).spell-casting,
 .button.spell-casting,
+.sheet > .window-header :where(a.header-button, a.header-control, a.document-id-link).spell-casting,
 .control-tool.spell-casting,
 .scene-control.spell-casting,
 .playlist-control.spell-casting,
@@ -1272,6 +1282,7 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
 .playlist-control:is(.active, .selected, [aria-pressed="true"], [aria-selected="true"]),
 button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-container button, .sah-portrait-gallery button, .sah-portrait-picker button)):not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.actor button:is(.inspiration, .death-save, .pip)):not(.radio-button):is(.active, .selected, [aria-pressed="true"], [aria-selected="true"]),
 .button:is(.active, .selected, [aria-pressed="true"], [aria-selected="true"]),
+.sheet > .window-header :where(a.header-button, a.header-control, a.document-id-link):is(.active, .selected, [aria-pressed="true"], [aria-selected="true"]),
 .tabs .item.active,
 .tabs .item.selected,
 .tabs .item[aria-selected="true"],
@@ -1297,6 +1308,7 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
 .playlist-control:is(.active, .selected, [aria-pressed="true"], [aria-selected="true"])::after,
 button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-container button, .sah-portrait-gallery button, .sah-portrait-picker button)):not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.actor button:is(.inspiration, .death-save, .pip)):not(.radio-button):is(.active, .selected, [aria-pressed="true"], [aria-selected="true"])::after,
 .button:is(.active, .selected, [aria-pressed="true"], [aria-selected="true"])::after,
+.sheet > .window-header :where(a.header-button, a.header-control, a.document-id-link):is(.active, .selected, [aria-pressed="true"], [aria-selected="true"])::after,
 .tabs .item.active::after,
 .tabs .item.selected::after,
 .tabs .item[aria-selected="true"]::after,
@@ -1320,7 +1332,13 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
   transform: translate(-50%, -50%) scale(0.44) rotate(38deg);
 }
 
+.sheet > .window-header .preparation-warnings {
+  color: var(--button-text-color, #eee33a) !important;
 }
+
+}
+
+@scope (:scope) to (.sheet > .window-header > :not(slide-toggle.mode-slider)) {
 
 /* Give idle toolbar icons a soft edge against pale scene backgrounds. */
 :is(
@@ -6683,6 +6701,8 @@ dialog.application.menu-dialog.prosemirror:has(color-picker) :is(button, .button
       border-bottom-right-radius: inherit;
     }
   }
+}
+
 }
 
 }

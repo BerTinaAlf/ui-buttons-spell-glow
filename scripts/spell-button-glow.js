@@ -530,6 +530,7 @@
 })();
 
 const SPELL_BUTTON_SELECTOR = [
+  ".sheet > .window-header :is(a.header-button, a.header-control, a.document-id-link)",
   "button:not(#heartbeat-button)",
   ".button",
   ".control-tool",
