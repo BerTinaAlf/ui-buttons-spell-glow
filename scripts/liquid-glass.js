@@ -604,30 +604,45 @@
         && getComputedStyle(input).writingMode.startsWith("horizontal");
     }
 
-    function styleSlider(input) {
+    function attachSlider(input, slider) {
       const parent = input.parentElement;
-      if (!parent || !isHorizontalSlider(input)) return;
       if (getComputedStyle(parent).position === "static") parent.classList.add("spell-range-anchor");
       // Keep native inputs directly inside range-picker and forms, including their number fields and listeners.
-      const visual = document.createElement("span");
-      visual.className = "spell-range-visual";
-      visual.setAttribute("aria-hidden", "true");
-      parent.append(visual);
+      parent.append(slider.visual);
       input.classList.add("spell-glass-range");
-      const fraction = getFraction(input);
-      const slider = {
-        visual, parent, fraction, width: 1, position: { x: fraction, v: 0 },
-        press: { x: 0, v: 0 }, stretch: 0, pressed: false
-      };
+      if (slider.view) input.classList.add("spell-range-rendered");
+      slider.parent = parent;
       sliders.set(input, slider);
       resizeObserver.observe(input);
       resizeObserver.observe(parent);
+      updateGeometry(input, slider);
+    }
+
+    function styleSlider(input) {
+      if (!input.parentElement || !isHorizontalSlider(input)) return;
+      const visual = document.createElement("span");
+      visual.className = "spell-range-visual";
+      visual.setAttribute("aria-hidden", "true");
+      const volumeName = input.closest(".global-volume-slider[name]")?.getAttribute("name");
+      const playlist = volumeName && input.closest(".playlists-sidebar, #playlists, #playlists-popout");
+      const fraction = getFraction(input);
+      const slider = {
+        visual, playlist, volumeName, fraction, width: 1, position: { x: fraction, v: 0 },
+        press: { x: 0, v: 0 }, stretch: 0, pressed: false
+      };
       const lens = document.createElement("span");
       lens.className = "spell-volume-lens";
       lens.setAttribute("aria-hidden", "true");
       visual.append(lens);
-      updateGeometry(input, slider);
+      attachSlider(input, slider);
       renderSlider(input, slider);
+    }
+
+    function replacementVolumeInput(input, { playlist, volumeName, view }) {
+      if (input.isConnected || !view || !playlist?.isConnected) return null;
+      const control = playlist.querySelector(`.global-volume-slider[name="${CSS.escape(volumeName)}"]`);
+      const replacement = control?.matches(selector) ? control : control?.querySelector(selector);
+      return replacement && !sliders.has(replacement) && isHorizontalSlider(replacement) ? replacement : null;
     }
 
     function refreshSliders() {
@@ -638,14 +653,19 @@
           continue;
         }
         resizeObserver.unobserve(input);
-        slider.view?.dispose();
-        slider.visual.remove();
         input.classList.remove("spell-glass-range", "spell-range-rendered");
         input.style.removeProperty("--spell-volume-progress");
         sliders.delete(input);
         if (![...sliders.values()].some(other => other.parent === slider.parent)) {
           resizeObserver.unobserve(slider.parent);
           slider.parent.classList.remove("spell-range-anchor");
+        }
+        // Foundry replaces the global volume controls while their release animation is running.
+        const replacement = replacementVolumeInput(input, slider);
+        if (replacement) attachSlider(replacement, slider);
+        else {
+          slider.view?.dispose();
+          slider.visual.remove();
         }
       }
       for (const input of document.querySelectorAll(selector)) {
