@@ -31,7 +31,7 @@
         refresh();
       })
       .catch(error => {
-        console.error(`${MODULE_ID} | Could not initialize upstream Liquid Glass hotbar`, error);
+        console.error(`${UI_BUTTONS_SPELL_GLOW_MODULE_ID} | Could not initialize upstream Liquid Glass hotbar`, error);
       });
   }
 

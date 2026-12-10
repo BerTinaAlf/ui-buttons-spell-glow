@@ -33,18 +33,19 @@ Hooks.once("setup", () => {
     { document: Item, sheet: SpellItemSheet, feature: "item", types: nonContainerTypes, label: "法术物品卡" },
     { document: Item, sheet: SpellContainerSheet, feature: "item", types: ["container"], label: "法术物品卡" }
   ];
+  const { sheetClasses } = SpellGlowStyles;
   for (const { document, sheet, types, label, feature } of sheets) {
-    DocumentSheetConfig.registerSheet(document, MODULE_ID, sheet, { types, label, themes: null, makeDefault: SpellGlowStyles.enabled(feature) });
+    DocumentSheetConfig.registerSheet(document, UI_BUTTONS_SPELL_GLOW_MODULE_ID, sheet, { types, label, themes: null, makeDefault: SpellGlowStyles.enabled(feature) });
+    sheetClasses.add(sheet);
   }
   document.documentElement.classList.add("spell-glow-character-sheets");
 
-  const styledSheets = new Set(sheets.map(({ sheet }) => sheet));
   const systemActorSheets = new Set(Object.values(actorApplications));
 
   Hooks.on("renderDocumentSheetConfig", (app, _html, _context, options) => {
     const { form, document: { documentName, type } } = app;
     const entries = CONFIG[documentName].sheetClasses?.[type] ?? {};
-    if (!options.isFirstRender || !Object.values(entries).some(entry => styledSheets.has(entry.cls))) return;
+    if (!options.isFirstRender || !Object.values(entries).some(entry => sheetClasses.has(entry.cls))) return;
 
     const themeFields = ["theme", "defaultTheme"];
     let selectedThemes;
@@ -69,7 +70,7 @@ Hooks.once("setup", () => {
   function keepsOwnStyles(sheet) {
     const { documentName, type } = sheet.document ?? {};
     if (documentName !== "Actor" && documentName !== "Item") return false;
-    if (styledSheets.has(sheet.constructor)) return false;
+    if (sheetClasses.has(sheet.constructor)) return false;
     if (documentName === "Actor" && type !== "character" && type !== "npc" && systemActorSheets.has(sheet.constructor)) {
       return false;
     }

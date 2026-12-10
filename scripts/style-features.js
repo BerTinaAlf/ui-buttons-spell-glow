@@ -1,4 +1,4 @@
-const MODULE_ID = "ui-buttons-spell-glow";
+const UI_BUTTONS_SPELL_GLOW_MODULE_ID = "ui-buttons-spell-glow";
 const UNSTYLED_SHEET_CLASS = "spell-glow-unstyled-sheet";
 const UNSTYLED_SHEET_SELECTOR = `.${UNSTYLED_SHEET_CLASS}, .spell-glow-external-application, .spell-glow-feature-disabled, `
   + '#simple-quest, [id^="simple-quest-"], #sq-timeline, .simple-quest-journal-page, .simple-quest-dialog, '
@@ -37,6 +37,7 @@ const SpellGlowStyles = (() => {
   const windowSelector = ":is(.app, .application, .window-app, .dialog, .sheet):has(> .window-content), dialog.menu-dialog";
   const integratedWindowSelector = ".item-piles-app, .item-piles-item-app, .item-piles-trading-sheet, .item-pile-vault";
   const surfaceSelector = `${uiSelector}, ${integratedWindowSelector}`;
+  const sheetClasses = new Set();
   let active = { ...defaults };
 
   function normalize(value) {
@@ -79,7 +80,8 @@ const SpellGlowStyles = (() => {
     const path = template.replace(/^\/+/, "");
     return path.startsWith("templates/")
       || path.startsWith("systems/dnd5e/")
-      || path.startsWith(`modules/${MODULE_ID}/`);
+      || path.startsWith(`modules/${UI_BUTTONS_SPELL_GLOW_MODULE_ID}/`)
+      || path === "modules/always-hp/templates/alwayshp.html";
   }
 
   function applicationTemplates(app) {
@@ -90,6 +92,7 @@ const SpellGlowStyles = (() => {
   }
 
   function supportsApplication(app, templates) {
+    if (sheetClasses.has(app.constructor)) return true;
     const title = app.options?.window?.title;
     if (typeof title === "string" && title.startsWith("simple-quest.")) return false;
     return templates.length
@@ -165,15 +168,15 @@ const SpellGlowStyles = (() => {
   class StyleFeaturesConfig extends FormApplication {
     static get defaultOptions() {
       return foundry.utils.mergeObject(super.defaultOptions, {
-        id: `${MODULE_ID}-style-features`, title: "法术 UI：模块化",
-        template: `modules/${MODULE_ID}/templates/style-features-config.hbs`,
+        id: `${UI_BUTTONS_SPELL_GLOW_MODULE_ID}-style-features`, title: "法术 UI：模块化",
+        template: `modules/${UI_BUTTONS_SPELL_GLOW_MODULE_ID}/templates/style-features-config.hbs`,
         classes: active.windows ? ["themed", "theme-dark"] : [],
         width: 540, height: "auto", closeOnSubmit: true
       });
     }
 
     getData() {
-      const values = normalize(game.settings.get(MODULE_ID, setting));
+      const values = normalize(game.settings.get(UI_BUTTONS_SPELL_GLOW_MODULE_ID, setting));
       const selected = getPreset(values);
       return {
         presets: [...presets, { id: "custom", label: "自定义" }].map(preset => ({
@@ -200,9 +203,9 @@ const SpellGlowStyles = (() => {
     async _updateObject(_event, formData) {
       if (!game.user.isGM) return;
       const values = Object.fromEntries(features.map(({ id }) => [id, formData[id] === true]));
-      const previous = normalize(game.settings.get(MODULE_ID, setting));
+      const previous = normalize(game.settings.get(UI_BUTTONS_SPELL_GLOW_MODULE_ID, setting));
       if (features.every(({ id }) => values[id] === previous[id])) return;
-      await game.settings.set(MODULE_ID, setting, values);
+      await game.settings.set(UI_BUTTONS_SPELL_GLOW_MODULE_ID, setting, values);
       await foundry.applications.settings.SettingsConfig.reloadConfirm({ world: true });
     }
   }
@@ -212,24 +215,24 @@ const SpellGlowStyles = (() => {
   }
 
   Hooks.once("init", () => {
-    game.settings.register(MODULE_ID, customFontSetting, {
+    game.settings.register(UI_BUTTONS_SPELL_GLOW_MODULE_ID, customFontSetting, {
       name: "使用风格化字体",
       hint: "关闭后使用 Foundry 和游戏系统的原生字体。",
       scope: "client", config: true, type: Boolean, default: true,
       onChange: applyFontPreference
     });
-    game.settings.register(MODULE_ID, setting, {
+    game.settings.register(UI_BUTTONS_SPELL_GLOW_MODULE_ID, setting, {
       scope: "world", config: false, type: Object, default: { ...defaults }, requiresReload: true
     });
-    game.settings.registerMenu(MODULE_ID, "styleFeaturesConfig", {
+    game.settings.registerMenu(UI_BUTTONS_SPELL_GLOW_MODULE_ID, "styleFeaturesConfig", {
       name: "模块化", label: "选择启用的外观", icon: "fas fa-puzzle-piece", restricted: true,
       hint: "你想要什么样的外观？",
       type: StyleFeaturesConfig
     });
-    active = normalize(game.settings.get(MODULE_ID, setting));
+    active = normalize(game.settings.get(UI_BUTTONS_SPELL_GLOW_MODULE_ID, setting));
     const root = document.documentElement;
     root.classList.toggle("spell-glow-any-enabled", Object.values(active).some(Boolean));
-    applyFontPreference(game.settings.get(MODULE_ID, customFontSetting));
+    applyFontPreference(game.settings.get(UI_BUTTONS_SPELL_GLOW_MODULE_ID, customFontSetting));
     markSurfaces(document.body);
     // Classify newly opened windows before their controls or refraction effects are initialized.
     new MutationObserver(records => {
@@ -253,5 +256,5 @@ const SpellGlowStyles = (() => {
   });
   Hooks.once("ready", () => markSurfaces(document.body));
 
-  return Object.freeze({ enabled: feature => active[feature] === true, isStyled });
+  return Object.freeze({ enabled: feature => active[feature] === true, isStyled, sheetClasses });
 })();

@@ -1,17 +1,17 @@
 (() => {
   const reportsSetting = "playerSidebarReports";
-  const socket = `module.${MODULE_ID}`;
+  const socket = `module.${UI_BUTTONS_SPELL_GLOW_MODULE_ID}`;
   const reportHandlers = new Map();
   let reportScope;
 
   Hooks.once("init", () => {
-    game.settings.register(MODULE_ID, reportsSetting, {
+    game.settings.register(UI_BUTTONS_SPELL_GLOW_MODULE_ID, reportsSetting, {
       scope: "client", config: false, type: Object, default: {}
     });
   });
 
   function getCachedToolbarReports() {
-    const cache = game.settings.get(MODULE_ID, reportsSetting);
+    const cache = game.settings.get(UI_BUTTONS_SPELL_GLOW_MODULE_ID, reportsSetting);
     if (cache.scope !== reportScope) return {};
     return Object.fromEntries(Object.entries(cache.players ?? {}).filter(([id, report]) => {
       const user = game.users.get(id);
@@ -48,7 +48,7 @@
       const config = getConfig();
       const before = config?.rendered ? JSON.stringify(getEntries(reports)) : null;
       reports[player.id] = { ...previous, role: player.role, [field]: entries };
-      void game.settings.set(MODULE_ID, reportsSetting, { scope: reportScope, players: reports });
+      void game.settings.set(UI_BUTTONS_SPELL_GLOW_MODULE_ID, reportsSetting, { scope: reportScope, players: reports });
       if (before !== null && before !== JSON.stringify(getEntries(reports))) config.refreshFromReport();
     });
 
@@ -79,7 +79,7 @@
     let sidebarTabsConfig;
 
     function getPlayerSidebarTabsSetting() {
-      return game.settings.get(MODULE_ID, PLAYER_SIDEBAR_TABS_SETTING) ?? {};
+      return game.settings.get(UI_BUTTONS_SPELL_GLOW_MODULE_ID, PLAYER_SIDEBAR_TABS_SETTING) ?? {};
     }
 
     function isPlayerSidebarTabVisible(tabId, visibleTabs) {
@@ -232,9 +232,9 @@
     class PlayerSidebarTabsConfig extends FormApplication {
       static get defaultOptions() {
         return foundry.utils.mergeObject(super.defaultOptions, {
-          id: `${MODULE_ID}-player-sidebar-tabs-config`,
+          id: `${UI_BUTTONS_SPELL_GLOW_MODULE_ID}-player-sidebar-tabs-config`,
           title: "法术 UI：玩家右侧栏可见项",
-          template: `modules/${MODULE_ID}/templates/player-sidebar-tabs-config.hbs`,
+          template: `modules/${UI_BUTTONS_SPELL_GLOW_MODULE_ID}/templates/player-sidebar-tabs-config.hbs`,
           width: 420
         });
       }
@@ -279,12 +279,12 @@
           ui.notifications?.warn("至少需要保留一个玩家可见的右侧栏。已自动保留一个栏目。");
         }
 
-        await game.settings.set(MODULE_ID, PLAYER_SIDEBAR_TABS_SETTING, { ...getPlayerSidebarTabsSetting(), ...visibleTabs });
+        await game.settings.set(UI_BUTTONS_SPELL_GLOW_MODULE_ID, PLAYER_SIDEBAR_TABS_SETTING, { ...getPlayerSidebarTabsSetting(), ...visibleTabs });
       }
     }
 
     Hooks.once("init", () => {
-      game.settings.register(MODULE_ID, PLAYER_SIDEBAR_TABS_SETTING, {
+      game.settings.register(UI_BUTTONS_SPELL_GLOW_MODULE_ID, PLAYER_SIDEBAR_TABS_SETTING, {
         scope: "world",
         config: false,
         type: Object,
@@ -292,7 +292,7 @@
         onChange: applyPlayerSidebarTabVisibility
       });
 
-      game.settings.registerMenu(MODULE_ID, "playerSidebarTabsConfig", {
+      game.settings.registerMenu(UI_BUTTONS_SPELL_GLOW_MODULE_ID, "playerSidebarTabsConfig", {
         name: "玩家右侧栏可见项",
         label: "配置",
         hint: "选择非 GM 玩家能看到哪些右侧边栏标签。GM 不受影响。",
@@ -318,7 +318,7 @@
     let switching = false;
 
     function getSettings() {
-      return game.settings.get(MODULE_ID, setting);
+      return game.settings.get(UI_BUTTONS_SPELL_GLOW_MODULE_ID, setting);
     }
 
     function orderedControls(controls) {
@@ -417,15 +417,15 @@
       switching = true;
       void app.activate({ control, tool }).finally(() => {
         switching = false;
-      }).catch(error => console.error(`${MODULE_ID} | Failed to select a visible scene control`, error));
+      }).catch(error => console.error(`${UI_BUTTONS_SPELL_GLOW_MODULE_ID} | Failed to select a visible scene control`, error));
     }
 
     class PlayerSceneControlsConfig extends FormApplication {
       static get defaultOptions() {
         return foundry.utils.mergeObject(super.defaultOptions, {
-          id: `${MODULE_ID}-player-scene-controls-config`,
+          id: `${UI_BUTTONS_SPELL_GLOW_MODULE_ID}-player-scene-controls-config`,
           title: "法术 UI：玩家左侧栏可见项",
-          template: `modules/${MODULE_ID}/templates/player-scene-controls-config.hbs`,
+          template: `modules/${UI_BUTTONS_SPELL_GLOW_MODULE_ID}/templates/player-scene-controls-config.hbs`,
           width: 460,
           scrollY: [".spell-glow-scene-control-list"]
         });
@@ -485,15 +485,15 @@
         for (const [id, group] of Object.entries(configured)) {
           settings[id] = { visible: group.visible, tools: { ...settings[id]?.tools, ...group.tools } };
         }
-        await game.settings.set(MODULE_ID, setting, settings);
+        await game.settings.set(UI_BUTTONS_SPELL_GLOW_MODULE_ID, setting, settings);
       }
     }
 
     Hooks.once("init", () => {
-      game.settings.register(MODULE_ID, setting, {
+      game.settings.register(UI_BUTTONS_SPELL_GLOW_MODULE_ID, setting, {
         scope: "world", config: false, type: Object, default: {}, onChange: applyVisibility
       });
-      game.settings.registerMenu(MODULE_ID, "playerSceneControlsConfig", {
+      game.settings.registerMenu(UI_BUTTONS_SPELL_GLOW_MODULE_ID, "playerSceneControlsConfig", {
         name: "玩家左侧栏可见项", label: "配置", hint: "设置玩家可见的左侧栏目和子工具。",
         icon: "fa-solid fa-screwdriver-wrench", type: PlayerSceneControlsConfig, restricted: true
       });
