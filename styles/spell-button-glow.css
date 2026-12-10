@@ -18,6 +18,8 @@
   .spell-glow-feature-disabled,
   .spell-glow-unstyled-sheet,
   .spell-glow-external-application,
+  /* Keep sheet title bar controls native, with the custom edit switch. */
+  .sheet > .window-header > :not(slide-toggle.mode-slider),
   #simple-quest,
   [id^="simple-quest-"],
   #sq-timeline,
@@ -215,36 +217,7 @@
   color: #efeaff;
 }
 
-.sheet:not(#tokenbar) .window-header button:first-of-type:not([data-action="toggleControls"]),
-.sheet:not(#tokenbar) .window-header .header-control:first-child:not([data-action="toggleControls"]),
-.sheet:not(#tokenbar) .window-header .header-button:first-child,
-.window-app.sheet:not(#tokenbar) .window-header button:first-of-type:not([data-action="toggleControls"]),
-.window-app.sheet:not(#tokenbar) .window-header .header-control:first-child:not([data-action="toggleControls"]),
-.window-app.sheet:not(#tokenbar) .window-header .header-button:first-child {
-  position: relative;
-  min-width: 2.15rem;
-  min-height: 1.18rem;
-  overflow: visible !important;
-  border: 1px solid rgba(184, 210, 255, 0.28) !important;
-  border-radius: 999px !important;
-  background:
-    radial-gradient(circle at 28% 50%, rgba(98, 214, 255, 0.18), transparent 52%),
-    linear-gradient(135deg, rgba(35, 39, 64, 0.42), rgba(68, 45, 94, 0.3)) !important;
-  box-shadow:
-    inset 0 1px 0 rgba(238, 246, 255, 0.16),
-    0 0 8px rgba(98, 214, 255, 0.12),
-    0 0 14px rgba(177, 96, 255, 0.1) !important;
-  backdrop-filter: blur(8px) saturate(1.2);
-  -webkit-backdrop-filter: blur(8px) saturate(1.2);
-}
-
-.window-header,
-.app .window-header,
-.application .window-header,
-.window-app .window-header,
-.dialog .window-header,
-.sheet .window-header,
-.window-app.sheet .window-header {
+.window-header:where(:not(.sheet > .window-header)) {
   position: relative;
   display: flex !important;
   align-items: center;
@@ -260,9 +233,7 @@
 .app .window-header .window-title,
 .application .window-header .window-title,
 .window-app .window-header .window-title,
-.dialog .window-header .window-title,
-.sheet .window-header .window-title,
-.window-app.sheet .window-header .window-title {
+.dialog .window-header .window-title {
   flex: 1 1 auto !important;
   min-width: 0;
   max-width: none !important;
@@ -272,9 +243,7 @@
 .app .window-header :is(.header-control, .header-button, a.header-button, button.header-button, button[data-action="close"], .close),
 .application .window-header :is(.header-control, .header-button, a.header-button, button.header-button, button[data-action="close"], .close),
 .window-app .window-header :is(.header-control, .header-button, a.header-button, button.header-button, button[data-action="close"], .close),
-.dialog .window-header :is(.header-control, .header-button, a.header-button, button.header-button, button[data-action="close"], .close),
-.sheet .window-header :is(.header-control, .header-button, a.header-button, button.header-button, button[data-action="close"], .close),
-.window-app.sheet .window-header :is(.header-control, .header-button, a.header-button, button.header-button, button[data-action="close"], .close) {
+.dialog .window-header :is(.header-control, .header-button, a.header-button, button.header-button, button[data-action="close"], .close) {
   order: 10;
   flex: 0 0 auto;
   margin-left: 0;
@@ -284,70 +253,8 @@
 .app .window-header :is(.header-control, .header-button, a.header-button, button.header-button, button[data-action="close"], .close):first-of-type,
 .application .window-header :is(.header-control, .header-button, a.header-button, button.header-button, button[data-action="close"], .close):first-of-type,
 .window-app .window-header :is(.header-control, .header-button, a.header-button, button.header-button, button[data-action="close"], .close):first-of-type,
-.dialog .window-header :is(.header-control, .header-button, a.header-button, button.header-button, button[data-action="close"], .close):first-of-type,
-.sheet .window-header :is(.header-control, .header-button, a.header-button, button.header-button, button[data-action="close"], .close):first-of-type,
-.window-app.sheet .window-header :is(.header-control, .header-button, a.header-button, button.header-button, button[data-action="close"], .close):first-of-type {
+.dialog .window-header :is(.header-control, .header-button, a.header-button, button.header-button, button[data-action="close"], .close):first-of-type {
   margin-left: auto;
-}
-
-.sheet .window-header :is(button[data-action="close"], .close, .header-button.close, [data-action="configure"], [data-action="minimize"]),
-.window-app.sheet .window-header :is(button[data-action="close"], .close, .header-button.close, [data-action="configure"], [data-action="minimize"]) {
-  min-width: auto;
-  min-height: auto;
-  border: 0 !important;
-  border-radius: 0 !important;
-  background: transparent !important;
-  box-shadow: none !important;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-}
-
-.sheet .window-header :is(button[data-action="close"], .close, .header-button.close, [data-action="configure"], [data-action="minimize"])::before,
-.window-app.sheet .window-header :is(button[data-action="close"], .close, .header-button.close, [data-action="configure"], [data-action="minimize"])::before {
-  content: none !important;
-  display: none !important;
-}
-
-.sheet:not(#tokenbar) .window-header button:first-of-type:not([data-action="toggleControls"])::before,
-.sheet:not(#tokenbar) .window-header .header-control:first-child:not([data-action="toggleControls"])::before,
-.sheet:not(#tokenbar) .window-header .header-button:first-child::before,
-.window-app.sheet:not(#tokenbar) .window-header button:first-of-type:not([data-action="toggleControls"])::before,
-.window-app.sheet:not(#tokenbar) .window-header .header-control:first-child:not([data-action="toggleControls"])::before,
-.window-app.sheet:not(#tokenbar) .window-header .header-button:first-child::before {
-  position: absolute;
-  inset: -0.3rem;
-  content: "";
-  pointer-events: none;
-  opacity: 0.32;
-  background:
-    radial-gradient(circle at 12% 42%, rgba(98, 214, 255, 0.72) 0 1px, transparent 2px),
-    radial-gradient(circle at 74% 16%, rgba(177, 96, 255, 0.58) 0 1px, transparent 2px),
-    radial-gradient(circle at 88% 74%, rgba(238, 246, 255, 0.5) 0 1px, transparent 2px),
-    radial-gradient(circle at 34% 86%, rgba(98, 214, 255, 0.42) 0 1px, transparent 2px);
-  filter: drop-shadow(0 0 4px rgba(98, 214, 255, 0.48));
-  animation: spell-switch-motes 3.8s ease-in-out infinite alternate;
-}
-
-.sheet:not(#tokenbar) .window-header button:first-of-type:not([data-action="toggleControls"]):hover,
-.sheet:not(#tokenbar) .window-header .header-control:first-child:not([data-action="toggleControls"]):hover,
-.sheet:not(#tokenbar) .window-header .header-button:first-child:hover,
-.window-app.sheet:not(#tokenbar) .window-header button:first-of-type:not([data-action="toggleControls"]):hover,
-.window-app.sheet:not(#tokenbar) .window-header .header-control:first-child:not([data-action="toggleControls"]):hover,
-.window-app.sheet:not(#tokenbar) .window-header .header-button:first-child:hover {
-  border-color: rgba(184, 210, 255, 0.46) !important;
-  box-shadow:
-    inset 0 1px 0 rgba(238, 246, 255, 0.2),
-    0 0 9px rgba(98, 214, 255, 0.28),
-    0 0 18px rgba(177, 96, 255, 0.22) !important;
-}
-
-.sheet:not(#tokenbar) .window-header button:first-of-type:not([data-action="toggleControls"]):hover::before,
-.sheet:not(#tokenbar) .window-header .header-control:first-child:not([data-action="toggleControls"]):hover::before,
-.sheet:not(#tokenbar) .window-header .header-button:first-child:hover::before,
-.window-app.sheet:not(#tokenbar) .window-header button:first-of-type:not([data-action="toggleControls"]):hover::before,
-.window-app.sheet:not(#tokenbar) .window-header .header-control:first-child:not([data-action="toggleControls"]):hover::before,
-.window-app.sheet:not(#tokenbar) .window-header .header-button:first-child:hover::before {
-  opacity: 0.62;
 }
 
 .window-content,
@@ -1583,16 +1490,6 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
   }
 }
 
-@keyframes spell-switch-motes {
-  0% {
-    transform: translate3d(0, 0, 0) rotate(0deg);
-  }
-
-  100% {
-    transform: translate3d(1px, -1px, 0) rotate(8deg);
-  }
-}
-
 .settings .tabs .item::after,
 .settings-sidebar .item::after,
 .settings-sidebar button::after,
@@ -2728,37 +2625,6 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
   letter-spacing: 0 !important;
 }
 
-.sheet:not(.actor.character):not(#tokenbar) .window-header button:first-of-type:not([data-action="toggleControls"]),
-.sheet:not(.actor.character):not(#tokenbar) .window-header .header-control:first-child:not([data-action="toggleControls"]),
-.sheet:not(.actor.character):not(#tokenbar) .window-header .header-button:first-child,
-.window-app.sheet:not(.actor.character):not(#tokenbar) .window-header button:first-of-type:not([data-action="toggleControls"]),
-.window-app.sheet:not(.actor.character):not(#tokenbar) .window-header .header-control:first-child:not([data-action="toggleControls"]),
-.window-app.sheet:not(.actor.character):not(#tokenbar) .window-header .header-button:first-child,
-.dnd5e2:not(.actor.character) .window-header button:first-of-type:not([data-action="toggleControls"]),
-.dnd5e2:not(.actor.character) .window-header .header-control:first-child:not([data-action="toggleControls"]),
-.dnd5e2:not(.actor.character) .window-header .header-button:first-child {
-  min-width: auto !important;
-  min-height: auto !important;
-  border: 0 !important;
-  border-radius: 0 !important;
-  background: transparent !important;
-  box-shadow: none !important;
-  filter: none !important;
-}
-
-.sheet:not(.actor.character):not(#tokenbar) .window-header button:first-of-type:not([data-action="toggleControls"])::before,
-.sheet:not(.actor.character):not(#tokenbar) .window-header .header-control:first-child:not([data-action="toggleControls"])::before,
-.sheet:not(.actor.character):not(#tokenbar) .window-header .header-button:first-child::before,
-.window-app.sheet:not(.actor.character):not(#tokenbar) .window-header button:first-of-type:not([data-action="toggleControls"])::before,
-.window-app.sheet:not(.actor.character):not(#tokenbar) .window-header .header-control:first-child:not([data-action="toggleControls"])::before,
-.window-app.sheet:not(.actor.character):not(#tokenbar) .window-header .header-button:first-child::before,
-.dnd5e2:not(.actor.character) .window-header button:first-of-type:not([data-action="toggleControls"])::before,
-.dnd5e2:not(.actor.character) .window-header .header-control:first-child:not([data-action="toggleControls"])::before,
-.dnd5e2:not(.actor.character) .window-header .header-button:first-child::before {
-  content: none !important;
-  display: none !important;
-}
-
 .dnd5e2 .window-header::after,
 .window-app.dnd5e2 .window-header::after,
 .application.dnd5e2 .window-header::after {
@@ -2875,9 +2741,7 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
 .window-header :is(.close, .header-button.close, [data-action="close"], button[data-action="close"]),
 .app .window-header :is(.close, .header-button.close, [data-action="close"], button[data-action="close"]),
 .application .window-header :is(.close, .header-button.close, [data-action="close"], button[data-action="close"]),
-.window-app .window-header :is(.close, .header-button.close, [data-action="close"], button[data-action="close"]),
-.sheet .window-header :is(.close, .header-button.close, [data-action="close"], button[data-action="close"]),
-.window-app.sheet .window-header :is(.close, .header-button.close, [data-action="close"], button[data-action="close"]) {
+.window-app .window-header :is(.close, .header-button.close, [data-action="close"], button[data-action="close"]) {
   display: inline-flex !important;
   align-items: center;
   justify-content: center;
@@ -2896,9 +2760,7 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
 .window-header :is(.close, .header-button.close, [data-action="close"], button[data-action="close"]) > i,
 .app .window-header :is(.close, .header-button.close, [data-action="close"], button[data-action="close"]) > i,
 .application .window-header :is(.close, .header-button.close, [data-action="close"], button[data-action="close"]) > i,
-.window-app .window-header :is(.close, .header-button.close, [data-action="close"], button[data-action="close"]) > i,
-.sheet .window-header :is(.close, .header-button.close, [data-action="close"], button[data-action="close"]) > i,
-.window-app.sheet .window-header :is(.close, .header-button.close, [data-action="close"], button[data-action="close"]) > i {
+.window-app .window-header :is(.close, .header-button.close, [data-action="close"], button[data-action="close"]) > i {
   display: inline-block !important;
   visibility: visible !important;
   opacity: 1 !important;
@@ -2908,9 +2770,7 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
 .window-header :is(.close, .header-button.close, [data-action="close"], button[data-action="close"])::before,
 .app .window-header :is(.close, .header-button.close, [data-action="close"], button[data-action="close"])::before,
 .application .window-header :is(.close, .header-button.close, [data-action="close"], button[data-action="close"])::before,
-.window-app .window-header :is(.close, .header-button.close, [data-action="close"], button[data-action="close"])::before,
-.sheet .window-header :is(.close, .header-button.close, [data-action="close"], button[data-action="close"])::before,
-.window-app.sheet .window-header :is(.close, .header-button.close, [data-action="close"], button[data-action="close"])::before {
+.window-app .window-header :is(.close, .header-button.close, [data-action="close"], button[data-action="close"])::before {
   display: inline-block !important;
   content: "\f00d" !important;
   visibility: visible !important;
@@ -3377,8 +3237,8 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
 }
 
 /* 0.1.65 - restore header controls, fix inspiration state, and enlarge Huiwen text. */
-:where(:scope.spell-glow-custom-font) .dnd5e2.sheet.actor.character,
-:where(:scope.spell-glow-custom-font) .window-app.dnd5e2.sheet.actor.character {
+:where(:scope.spell-glow-custom-font) .dnd5e2.sheet.actor.character > :not(.window-header),
+:where(:scope.spell-glow-custom-font) .window-app.dnd5e2.sheet.actor.character > :not(.window-header) {
   --font-size-9: 0.66rem;
   --font-size-10: 0.72rem;
   --font-size-11: 0.78rem;
@@ -4256,72 +4116,6 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
   .item-descriptions
 ) .editor-content :is(h1, h2, h3, h4, h5, h6) {
   font-family: "Roboto Slab", serif !important;
-}
-
-/* 0.1.80 - item title-bar icons stay native to dnd5e. */
-.dnd5e2.sheet.item .window-header,
-.window-app.dnd5e2.sheet.item .window-header,
-.application.dnd5e2.sheet.item .window-header {
-  flex-wrap: nowrap !important;
-}
-
-.dnd5e2.sheet.item .window-header slide-toggle.mode-slider,
-.window-app.dnd5e2.sheet.item .window-header slide-toggle.mode-slider,
-.application.dnd5e2.sheet.item .window-header slide-toggle.mode-slider {
-  order: 0 !important;
-  flex: 0 0 auto !important;
-  margin: 0 0.35rem 0 0 !important;
-}
-
-.dnd5e2.sheet.item .window-header .header-elements,
-.window-app.dnd5e2.sheet.item .window-header .header-elements,
-.application.dnd5e2.sheet.item .window-header .header-elements {
-  display: contents !important;
-  flex: none !important;
-}
-
-.dnd5e2.sheet.item .window-header .header-elements .source-book,
-.window-app.dnd5e2.sheet.item .window-header .header-elements .source-book,
-.application.dnd5e2.sheet.item .window-header .header-elements .source-book {
-  display: flex !important;
-  align-items: center !important;
-  gap: 4px !important;
-  margin-left: auto !important;
-}
-
-.dnd5e2.sheet.item .window-header .header-elements .source-book button::before,
-.dnd5e2.sheet.item .window-header .header-elements .source-book button::after,
-.window-app.dnd5e2.sheet.item .window-header .header-elements .source-book button::before,
-.window-app.dnd5e2.sheet.item .window-header .header-elements .source-book button::after,
-.application.dnd5e2.sheet.item .window-header .header-elements .source-book button::before,
-.application.dnd5e2.sheet.item .window-header .header-elements .source-book button::after {
-  content: none !important;
-  display: none !important;
-}
-
-.dnd5e2.sheet.item .window-header :is(button.header-control:not([data-action="toggleControls"]), a.header-control, .header-button, [data-action="close"], .close),
-.window-app.dnd5e2.sheet.item .window-header :is(button.header-control:not([data-action="toggleControls"]), a.header-control, .header-button, [data-action="close"], .close),
-.application.dnd5e2.sheet.item .window-header :is(button.header-control:not([data-action="toggleControls"]), a.header-control, .header-button, [data-action="close"], .close) {
-  width: auto !important;
-  min-width: 1.25rem !important;
-  height: auto !important;
-  min-height: 1.25rem !important;
-  padding: 0 !important;
-  border: 0 !important;
-  border-radius: 0 !important;
-  background: transparent !important;
-  box-shadow: none !important;
-  color: rgba(232, 242, 255, 0.9) !important;
-  text-shadow: 0 0 5px rgba(98, 214, 255, 0.36) !important;
-  filter: none !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-}
-
-.dnd5e2.sheet.item .window-header :is(button.header-control:not([data-action="toggleControls"]), a.header-control, .header-button, [data-action="close"], .close):hover,
-.window-app.dnd5e2.sheet.item .window-header :is(button.header-control:not([data-action="toggleControls"]), a.header-control, .header-button, [data-action="close"], .close):hover,
-.application.dnd5e2.sheet.item .window-header :is(button.header-control:not([data-action="toggleControls"]), a.header-control, .header-button, [data-action="close"], .close):hover {
-  color: rgba(238, 218, 166, 0.96) !important;
 }
 
 .dnd5e2.sheet.actor.character .ability-scores .ability-score :is(.label, .mod, .score),
@@ -6335,10 +6129,8 @@ body.game :is(.item-piles-app, .item-piles-item-app, .item-piles-trading-sheet, 
   z-index: 3;
   display: grid;
   align-items: center;
-  flex: 0 0 auto !important;
   width: var(--slide-toggle-width);
   height: var(--slide-toggle-height);
-  margin-inline-end: auto !important;
   border-radius: 999px;
   outline-offset: 2px;
   touch-action: none;
@@ -6577,11 +6369,8 @@ body.game :is(.item-piles-app, .item-piles-item-app, .item-piles-trading-sheet, 
 }
 
 .dnd5e2.sheet.actor:is(.minimized, .minimizing, .maximizing) nav.tabs,
-.dnd5e2.sheet.actor:is(.minimized, .minimizing, .maximizing) .window-header .header-elements,
 .window-app.dnd5e2.sheet.actor:is(.minimized, .minimizing, .maximizing) nav.tabs,
-.window-app.dnd5e2.sheet.actor:is(.minimized, .minimizing, .maximizing) .window-header .header-elements,
-.application.dnd5e2.sheet.actor:is(.minimized, .minimizing, .maximizing) nav.tabs,
-.application.dnd5e2.sheet.actor:is(.minimized, .minimizing, .maximizing) .window-header .header-elements {
+.application.dnd5e2.sheet.actor:is(.minimized, .minimizing, .maximizing) nav.tabs {
   display: none !important;
 }
 
@@ -6788,10 +6577,18 @@ dialog.application.menu-dialog.prosemirror:has(color-picker) :is(button, .button
 }
 
 #sidebar-content.expanded {
+  --sidebar-background: transparent;
   border: 0 !important;
   border-top-right-radius: 0 !important;
   border-bottom-right-radius: 0 !important;
   box-shadow: none !important;
+}
+
+#sidebar-content.expanded:has(
+  > .sidebar-tab.active.spell-glow-external-application,
+  > .sidebar-tab.active > .spell-glow-external-application
+) {
+  --spell-card-opacity: 0.88;
 }
 
 #players,
