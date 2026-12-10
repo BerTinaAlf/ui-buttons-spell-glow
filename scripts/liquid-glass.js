@@ -896,6 +896,16 @@
       resizeObserver.observe(panel, { box: "border-box" });
     }
 
+    // In v13 a window can enter the DOM before the render hook classifies its style.
+    function observeRenderedApplication(_app, html) {
+      const panel = html instanceof HTMLElement ? html : html?.[0];
+      if (panel instanceof HTMLElement && panel.isConnected && panel.ownerDocument === document
+        && panel.matches(panelSelector)) observe(panel);
+    }
+
+    Hooks.on("renderApplication", observeRenderedApplication);
+    Hooks.on("renderApplicationV2", observeRenderedApplication);
+
     for (const panel of document.querySelectorAll(panelSelector)) observe(panel);
     new MutationObserver(records => {
       for (const { addedNodes, target } of records) {
