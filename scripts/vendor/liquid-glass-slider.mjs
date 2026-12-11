@@ -820,6 +820,7 @@ async function createRuntime() {
           view.dirty = true;
           wake();
         },
+        paint: () => render(view, false),
         stats: () => ({ renders: view.renders, ms: view.renderMs }),
         dispose: () => {
           views.delete(view);

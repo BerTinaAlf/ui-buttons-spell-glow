@@ -8,6 +8,9 @@
     + ` #scene-navigation .scene-navigation-menu .scene, #scene-navigation-expand, ${hotbarCardSelector}`;
   const svgNamespace = "http://www.w3.org/2000/svg";
   const filterProperty = "--spell-card-filter";
+  const statGlassWidth = 68;
+  const statGlassHeight = statGlassWidth * 54.354 / 122.52;
+  const statGlassPath = "M18.7 0H49.3Q51 0 52.27 1.13L66.73 13.95Q68 15.083 66.73 16.22L52.27 29.03Q51 30.166 49.3 30.166H18.7Q17 30.166 15.73 29.03L1.27 16.22Q0 15.083 1.27 13.95L15.73 1.13Q17 0 18.7 0Z";
   const inactiveInput = ":disabled, [readonly]";
   const clampUnit = value => Math.max(0, Math.min(1, value));
   const hotbarStylesheet = new URL("../styles/liquid-glass-hotbar.css", document.currentScript.src).href;
@@ -265,6 +268,7 @@
         * track.getBoundingClientRect().width / track.offsetWidth;
       if (travel <= 0) return;
 
+      switches.get(toggle)?.cancelTail?.();
       drag = { toggle, start: event.clientX, checked: targetChecked(toggle), pointerId: event.pointerId, travel, moved: false };
       toggle.classList.add("spell-switch-pressed");
       switches.get(toggle)?.view?.invalidate();
@@ -353,6 +357,7 @@
       if (!state?.view || state.replaying || !toggle.closest(".sheet").matches(".actor")
         || !SpellGlowStyles.isStyled(toggle) || toggle.matches(disabledSwitch)) return;
 
+      state.cancelTail?.();
       event.preventDefault();
       event.stopImmediatePropagation();
       const checked = !targetChecked(toggle);
@@ -384,6 +389,8 @@
         const position = { x: Number(toggle.checked), v: 0 };
         const press = { x: 0, v: 0 };
         let lastFrame;
+        let snapshot;
+        let readyForTail = false;
         const optics = { ...api.scaleOptics(api.sliderOptics, knob.h * lensScale / 120), refraction: 26, cornerRadius: 999 };
         const style = getComputedStyle(toggle);
         const trackColor = style.getPropertyValue("--spell-switch-track-off").trim();
@@ -406,6 +413,107 @@
           return true;
         }
 
+        function stepSwitch(position, press, target, pressed, dragging, elapsed) {
+          const moving = dragging ? api.stepSpring(position, target, 40, 1, elapsed) : api.stepSpring(position, target, 15, 0.7, elapsed);
+          const travelling = !dragging && Math.abs(position.x - target) > 0.08;
+          const pressing = api.stepSpring(press, Number(pressed || travelling), api.PRESS.omega, api.PRESS.zeta, elapsed);
+          return moving || pressing;
+        }
+
+        const isAtRest = (position, press, target) => Math.abs(position.x - target) < 0.05 && Math.abs(press.x) < 0.18;
+
+        function playReleaseTail() {
+          const pending = state.pending;
+          if (!pending || pending.frame || drag?.toggle === toggle || !view.paint || !Element.prototype.animate) return;
+          const thumb = toggle.querySelector(".slide-toggle-thumb");
+          const rect = canvas.getBoundingClientRect();
+          if (!thumb || !rect.width || !rect.height) return;
+          const glyph = getComputedStyle(thumb, "::before");
+          if (!glyph.content.startsWith('"')) return;
+          const bounds = thumb.getBoundingClientRect();
+          const scale = canvas.width / rect.width;
+          const centerX = (bounds.left + bounds.width / 2 - rect.left) * scale;
+          const centerY = (bounds.top + bounds.height / 2 - rect.top) * canvas.height / rect.height;
+          const restingColor = getComputedStyle(thumb).color;
+          const frameMs = 1000 / 120;
+          const positionCopy = { ...position };
+          const pressCopy = { ...press };
+          const frames = [{ x: position.x, press: press.x }];
+          for (let i = 0; i < 30; i++) {
+            stepSwitch(positionCopy, pressCopy, 1, false, false, frameMs / 1000);
+            if (isAtRest(positionCopy, pressCopy, 1)) {
+              frames.push({ x: 1, press: 0 });
+              break;
+            }
+            frames.push({ x: positionCopy.x, press: pressCopy.x });
+          }
+          if (frames.at(-1).x !== 1 || frames.at(-1).press !== 0) return;
+
+          // Paint the original lens, track and wrench into a strip that the compositor can advance on its own.
+          const strip = document.createElement("canvas");
+          const frameWidth = canvas.width;
+          strip.width = frameWidth * frames.length;
+          strip.height = canvas.height;
+          const context = strip.getContext("2d");
+          if (!context) return;
+          context.font = `${glyph.fontWeight} ${parseFloat(glyph.fontSize) * canvas.width / width}px ${glyph.fontFamily}`;
+          context.textAlign = "center";
+          context.textBaseline = "middle";
+          const wrench = glyph.content.slice(1, -1);
+          try {
+            for (const [index, frame] of frames.entries()) {
+              if (index) {
+                snapshot = frame;
+                view.paint();
+              }
+              const left = index * frameWidth;
+              context.drawImage(canvas, left, 0);
+              context.save();
+              context.fillStyle = frame.press > 0.5 ? "#eef1ff" : restingColor;
+              if (frame.press > 0.5) {
+                context.shadowColor = "#201736";
+                context.shadowBlur = 3 * (canvas.width / width);
+                context.shadowOffsetY = canvas.width / width;
+              }
+              const offset = (frame.x - position.x) * travel * unit * canvas.width / width;
+              context.fillText(wrench, left + centerX + offset, centerY);
+              context.restore();
+            }
+          } catch {
+            return;
+          } finally {
+            snapshot = undefined;
+            view.paint();
+          }
+
+          const overlay = document.createElement("span");
+          overlay.className = "spell-switch-release";
+          overlay.setAttribute("aria-hidden", "true");
+          Object.assign(overlay.style, { left: canvas.style.left, top: canvas.style.top, width: `${width}px`, height: `${height}px` });
+          Object.assign(strip.style, { width: `${width * frames.length}px`, height: `${height}px` });
+          overlay.append(strip);
+          toggle.append(overlay);
+          const steps = frames.length - 1;
+          const animation = strip.animate([{ transform: "translateX(0)" }, { transform: `translateX(${-width * steps}px)` }],
+            { duration: steps * frameMs, easing: `steps(${steps}, end)`, fill: "forwards" });
+          toggle.classList.add("spell-switch-releasing");
+          state.cancelTail = () => {
+            state.cancelTail = undefined;
+            animation.cancel();
+            overlay.remove();
+            toggle.classList.remove("spell-switch-releasing");
+          };
+          animation.onfinish = () => {
+            state.cancelTail?.();
+            if (!toggle.checked || !toggle.isConnected) return;
+            position.x = 1;
+            position.v = press.x = press.v = 0;
+            lastFrame = undefined;
+            view.paint();
+          };
+          commitAfterFrame();
+        }
+
         const view = await runtime.createView(canvas, () => ({
           width, height, unit, cursorLight: true,
           step(dt, reduced) {
@@ -425,34 +533,41 @@
               commitAfterFrame();
               return position.x !== oldPosition || press.x !== oldPress;
             }
-            const moving = dragging ? api.stepSpring(position, target, 40, 1, elapsed) : api.stepSpring(position, target, 15, 0.7, elapsed);
-            const travelling = !dragging && Math.abs(position.x - target) > 0.08;
-            const pressing = api.stepSpring(press, Number(pressed || travelling), api.PRESS.omega, api.PRESS.zeta, elapsed);
-            if (Math.abs(position.x - target) < 0.05 && Math.abs(press.x) < 0.18 && commitAfterFrame()) {
+            const moving = stepSwitch(position, press, target, pressed, dragging, elapsed);
+            if (isAtRest(position, press, target) && commitAfterFrame()) {
               // Paint the resting thumb before the next frame can start the sheet work.
               position.x = target;
               position.v = press.x = press.v = 0;
               lastFrame = undefined;
               return true;
             }
-            lastFrame = moving || pressing ? now : undefined;
-            return moving || pressing || position.x !== oldPosition || press.x !== oldPress;
+            readyForTail = !!state.pending && !state.pending.frame && target === 1 && position.x >= target && !pressed;
+            lastFrame = moving ? now : undefined;
+            return moving || position.x !== oldPosition || press.x !== oldPress;
           },
           draw(context) {
-            const progress = clampUnit(position.x);
+            const x = snapshot?.x ?? position.x;
+            const pressure = snapshot?.press ?? press.x;
+            const progress = clampUnit(x);
             api.drawTrack(context, {
               x: margin.x * unit, y: centerY * unit, length: track.w * unit, height: track.h * unit,
               fillEnd: (margin.x + track.w) * unit, track: trackColor, accent, fillOpacity: progress
             });
-            toggle.style.setProperty("--spell-switch-rendered-offset", `${position.x * travel * unit}px`);
-            toggle.classList.toggle("spell-switch-clear", press.x > 0.5);
+            if (!snapshot) {
+              toggle.style.setProperty("--spell-switch-rendered-offset", `${x * travel * unit}px`);
+              toggle.classList.toggle("spell-switch-clear", pressure > 0.5);
+            }
             return {
-              ...api.pressedLens(press.x, knob, { w: knob.w * lensScale, h: knob.h * lensScale }, 1, optics),
-              x: margin.x + 6 + knob.w / 2 + position.x * travel, y: centerY,
+              ...api.pressedLens(pressure, knob, { w: knob.w * lensScale, h: knob.h * lensScale }, 1, optics),
+              x: margin.x + 6 + knob.w / 2 + x * travel, y: centerY,
               stretchX: 1, stretchY: 1, shiftX: 0, frostCenter: "#ffffff", frostEdge: "#e9ebef"
             };
           }
-        }));
+        }), () => {
+          if (!readyForTail) return;
+          readyForTail = false;
+          playReleaseTail();
+        });
         if (switches.get(toggle) !== state || !toggle.isConnected) {
           view.dispose();
           canvas.remove();
@@ -480,6 +595,7 @@
         if (toggle.isConnected) continue;
         if (drag?.toggle === toggle) drag = null;
         cancelModeChange(state);
+        state.cancelTail?.();
         state.view?.dispose();
         switches.delete(toggle);
       }
@@ -715,8 +831,125 @@
     refreshSliders();
   }
 
+  function enableCharacterStatCutouts() {
+    const svgImage = (viewBox, content) => {
+      const svg = `<svg xmlns="${svgNamespace}" viewBox="${viewBox}" preserveAspectRatio="none">${content}</svg>`;
+      return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+    };
+    document.documentElement.style.setProperty("--spell-stat-shape",
+      svgImage("0 0 68 30.166", `<path d="${statGlassPath}"/>`));
+
+    const sheets = new WeakMap();
+
+    function trackSheet(app, sheet) {
+      if (!(sheet instanceof HTMLElement) || !sheet.matches(".spell-glow-character-sheet") || !SpellGlowStyles.isStyled(sheet)) return;
+      const content = sheet.querySelector(":scope > .window-content");
+      const body = content?.querySelector(".sheet-body");
+      const scroller = body?.querySelector(".main-content");
+      const sidebar = scroller?.querySelector(".sidebar");
+      const badges = [...sidebar?.querySelectorAll(".stats .lozenges > .lozenge") ?? []];
+      const previous = sheets.get(app);
+      if (previous?.sheet === sheet && previous.body === body && previous.badges.every((badge, index) => badge === badges[index])) {
+        previous.schedule();
+        return;
+      }
+      previous?.dispose();
+      if (badges.length !== 3) return;
+
+      const background = document.createElement("span");
+      background.className = "spell-character-content-background";
+      background.setAttribute("aria-hidden", "true");
+      // The sheet body's fade mask blocks refraction of the map behind it.
+      const glass = document.createElement("span");
+      glass.className = "spell-character-stat-glass";
+      glass.setAttribute("aria-hidden", "true");
+      const lenses = badges.map(() => glass.appendChild(document.createElement("span")));
+      content.prepend(background, glass);
+      let frame;
+      let lastMask;
+
+      function update() {
+        frame = undefined;
+        const bounds = sheet.getBoundingClientRect();
+        if (!sheet.clientWidth || !sheet.clientHeight || !bounds.width || !bounds.height) return;
+        const scaleX = bounds.width / sheet.offsetWidth;
+        const scaleY = bounds.height / sheet.offsetHeight;
+        const x = bounds.left + sheet.clientLeft * scaleX;
+        const y = bounds.top + sheet.clientTop * scaleY;
+        const width = sheet.clientWidth;
+        const height = sheet.clientHeight;
+        const round = value => Math.round(value * 100) / 100;
+        const rect = element => {
+          const box = element.getBoundingClientRect();
+          return [round((box.left - x) / scaleX), round((box.top - y) / scaleY),
+            round(box.width / scaleX), round(box.height / scaleY)];
+        };
+        const [scrollX, scrollY, scrollWidth, scrollHeight] = rect(scroller);
+        const badgeRects = badges.map(rect);
+        const holes = badgeRects.map(([left, top, w]) => {
+          return `<path d="${statGlassPath}" transform="translate(${left} ${top}) scale(${w / statGlassWidth})"/>`;
+        }).join("");
+        const mask = svgImage(`0 0 ${width} ${height}`, [
+          `<clipPath id="visible"><rect x="${scrollX}" y="${scrollY}" width="${scrollWidth}" height="${scrollHeight}"/></clipPath>`,
+          '<rect width="100%" height="100%" fill="white"/>',
+          `<g fill="#4d4d4d" clip-path="url(#visible)">${holes}</g>`
+        ].join(""));
+        if (mask !== lastMask) {
+          lastMask = mask;
+          sheet.style.setProperty("--spell-stat-cutouts", mask);
+          sheet.style.setProperty("--spell-stat-mask-size", `${width}px ${height}px`);
+          for (const layer of [content, body]) {
+            const [left, top] = rect(layer);
+            layer.style.setProperty("--spell-stat-mask-position", `${-left}px ${-top}px`);
+          }
+          const [contentX, contentY] = rect(content);
+          Object.assign(glass.style, {
+            left: `${scrollX - contentX}px`, top: `${scrollY - contentY}px`,
+            width: `${scrollWidth}px`, height: `${scrollHeight}px`
+          });
+          for (const [index, [left, top, width]] of badgeRects.entries()) {
+            Object.assign(lenses[index].style, {
+              left: `${left - scrollX}px`, top: `${top - scrollY}px`, width: `${width}px`
+            });
+          }
+          sheet.classList.add("spell-glow-stat-cutouts");
+        }
+        if (sidebar.getAnimations().some(animation => animation.transitionProperty === "margin-left"
+          && animation.playState === "running")) schedule();
+      }
+
+      function schedule() {
+        frame ??= requestAnimationFrame(update);
+      }
+
+      const resize = new ResizeObserver(schedule);
+      for (const element of [sheet, content, body, scroller, sidebar, ...badges]) resize.observe(element);
+      scroller.addEventListener("scroll", schedule, { passive: true });
+      sidebar.addEventListener("transitionrun", schedule);
+      const dispose = () => {
+        cancelAnimationFrame(frame);
+        resize.disconnect();
+        scroller.removeEventListener("scroll", schedule);
+        sidebar.removeEventListener("transitionrun", schedule);
+        background.remove();
+        glass.remove();
+        sheet.classList.remove("spell-glow-stat-cutouts");
+        sheet.style.removeProperty("--spell-stat-cutouts");
+        sheet.style.removeProperty("--spell-stat-mask-size");
+        for (const layer of [content, body]) layer.style.removeProperty("--spell-stat-mask-position");
+        sheets.delete(app);
+      };
+      sheets.set(app, { sheet, body, badges, schedule, dispose });
+      schedule();
+    }
+
+    Hooks.on("renderApplicationV2", trackSheet);
+    Hooks.on("closeApplicationV2", app => sheets.get(app)?.dispose());
+    for (const app of foundry.applications.instances?.values() ?? []) trackSheet(app, app.element);
+  }
+
   // Translate the upstream rounded-box distance and 12th-power rim bend to an SVG displacement map.
-  function createRefractionMap(context, width, height, radii, bendX, bendY) {
+  function createRefractionMap(context, width, height, radii, bendX, bendY, { edgeDistance, rimDepth, rimPower = 12 } = {}) {
     const { canvas } = context;
     const resolution = Math.min(1, 480 / Math.max(width, height));
     const mapWidth = Math.max(1, Math.round(width * resolution));
@@ -728,7 +961,7 @@
     const halfHeight = height / 2;
     const halfSize = Math.min(halfWidth, halfHeight);
     const [topLeft, topRight, bottomRight, bottomLeft] = radii.map(radius => Math.min(radius, halfSize));
-    const depth = halfSize * 0.7;
+    const depth = rimDepth ?? halfSize * 0.7;
     const scale = Math.max(1, 2 * Math.max(bendX, bendY));
     const redScale = 255 * bendX / scale;
     const greenScale = 255 * bendY / scale;
@@ -742,10 +975,12 @@
         const radius = px < 0 ? leftRadius : rightRadius;
         const qx = Math.abs(px) - halfWidth + radius;
         const qy = Math.abs(py) - halfHeight + radius;
-        const distance = (qx > 0 && qy > 0 ? Math.sqrt(qx * qx + qy * qy) : Math.max(qx, qy)) - radius;
+        const distance = edgeDistance
+          ? edgeDistance(px, py)
+          : (qx > 0 && qy > 0 ? Math.sqrt(qx * qx + qy * qy) : Math.max(qx, qy)) - radius;
         const ratio = Math.max(0, 1 - Math.abs(distance) / depth);
         const coverage = Math.min(1, Math.max(0, (1.5 - distance) / 2));
-        const strength = ratio ** 12 * coverage ** 2 * (3 - 2 * coverage);
+        const strength = ratio ** rimPower * coverage ** 2 * (3 - 2 * coverage);
         const length = Math.max(Math.sqrt(px * px + py * py), 0.0001);
         const index = (y * mapWidth + x) * 4;
         image.data[index] = 127.5 - px / length * strength * redScale;
@@ -788,6 +1023,27 @@
       filter.append(image, displacement);
       defs.append(filter);
       return { filter, image, displacement, value: `url("#${id}") blur(3px) saturate(1.5)` };
+    }
+
+    if (SpellGlowStyles.enabled("character")) {
+      // The three stats use the same flat-top hexagon and share one static refraction map.
+      const width = statGlassWidth;
+      const height = statGlassHeight;
+      const run = width / 4;
+      const rise = height / 2;
+      const sideLength = Math.hypot(run, rise);
+      const edgeDistance = (x, y) => Math.max(
+        Math.abs(y) - rise,
+        ((Math.abs(x) - width / 2) * rise + Math.abs(y) * run) / sideLength
+      );
+      const map = createRefractionMap(context, width, height, [0, 0, 0, 0], width * 0.44, height * 0.44, {
+        edgeDistance,
+        rimDepth: height,
+        rimPower: 5
+      });
+      const { filter } = createFilter(map);
+      filter.append(svgElement("feGaussianBlur", { stdDeviation: `${0.65 / width} ${0.65 / height}` }));
+      document.documentElement.style.setProperty("--spell-lozenge-refraction", `url("#${filter.id}")`);
     }
 
     function releaseHotbarFilter(card) {
@@ -959,6 +1215,7 @@
     enableModeSwitch();
     enableRangeSliders(fillColor);
     enableHotbar();
+    if (SpellGlowStyles.enabled("character")) enableCharacterStatCutouts();
     enablePanelRefraction();
   });
 })();
