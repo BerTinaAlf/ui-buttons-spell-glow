@@ -71,6 +71,11 @@ const SpellGlowStyles = (() => {
     element.classList.add("spell-glow-surface");
     element.classList.toggle("spell-glow-framed-window", framed);
     element.classList.toggle("spell-glow-feature-disabled", !active[feature]);
+    if (framed || element.matches("dialog.menu-dialog")) {
+      if (!isStyled(element)) return;
+      element.classList.remove("theme-light");
+      element.classList.add("themed", "theme-dark");
+    }
   }
 
   function markSurfaces(root) {
@@ -126,13 +131,13 @@ const SpellGlowStyles = (() => {
     return !!surface && active[featureForSurface(surface)];
   }
 
-  function lockDarkTheme() {
-    if (!game.settings.settings?.has("core.uiConfig") || typeof game.configureUI !== "function") return;
+  function lockInterfaceTheme() {
+    if (!active.ui || !game.settings.settings?.has("core.uiConfig") || typeof game.configureUI !== "function") return;
     const darkConfig = config => ({
-      ...config, colorScheme: { ...config?.colorScheme, interface: "dark", applications: "dark" }
+      ...config, colorScheme: { ...config?.colorScheme, interface: "dark" }
     });
     const getSetting = game.settings.get;
-    // Core reads the preference when creating sidebars and sheets as well as when configuring the page.
+    // Core reads the interface preference for popout sidebars and HUDs as well as for the page.
     // Override its effective value for this session without changing the user's saved preference.
     game.settings.get = function(namespace, key, options) {
       const value = Reflect.apply(getSetting, this, arguments);
@@ -147,23 +152,21 @@ const SpellGlowStyles = (() => {
     Hooks.on("renderUIConfig", app => {
       const form = app.form;
       if (!form) return;
+      const name = "core.uiConfig.colorScheme.interface";
+      const input = form.querySelector('select[name="core.uiConfig.colorScheme.interface"], select[data-spell-glow-theme="interface"]');
+      if (!input) return;
       const saved = getSetting.call(game.settings, "core", "uiConfig");
-      for (const key of ["interface", "applications"]) {
-        const name = `core.uiConfig.colorScheme.${key}`;
-        const input = form.querySelector(`select[name="${name}"], select[data-spell-glow-theme="${key}"]`);
-        if (!input) continue;
-        input.value = "dark";
-        input.disabled = true;
-        input.title = "法术风格 UI 启用期间固定使用深色主题。";
-        input.dataset.spellGlowTheme = key;
-        input.removeAttribute("name");
-        // Disabled controls are omitted from FormData. Preserve the saved preference when other UI settings are saved.
-        const hidden = form.querySelector(`input[type="hidden"][name="${name}"]`) ?? document.createElement("input");
-        hidden.type = "hidden";
-        hidden.name = name;
-        hidden.value = saved.colorScheme?.[key] ?? "";
-        if (!hidden.isConnected) input.after(hidden);
-      }
+      input.value = "dark";
+      input.disabled = true;
+      input.title = "法术风格 UI 的桌面 UI 启用期间固定使用深色界面。";
+      input.dataset.spellGlowTheme = "interface";
+      input.removeAttribute("name");
+      // Disabled controls are omitted from FormData. Preserve the saved preference when other UI settings are saved.
+      const hidden = form.querySelector('input[type="hidden"][name="core.uiConfig.colorScheme.interface"]') ?? document.createElement("input");
+      hidden.type = "hidden";
+      hidden.name = name;
+      hidden.value = saved.colorScheme?.interface ?? "";
+      if (!hidden.isConnected) input.after(hidden);
     });
   }
 
@@ -243,7 +246,7 @@ const SpellGlowStyles = (() => {
   });
 
   // Foundry registers core.uiConfig after init, before setup and the first UI render.
-  Hooks.once("setup", lockDarkTheme);
+  Hooks.once("setup", lockInterfaceTheme);
   Hooks.on("renderApplication", markApplication);
   Hooks.on("renderApplicationV2", markApplication);
 
