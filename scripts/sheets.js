@@ -14,6 +14,39 @@ Hooks.once("setup", () => {
 
   class SpellCharacterSheet extends CharacterActorSheet {
     static DEFAULT_OPTIONS = sheetOptions("character", "spell-glow-character-sheet");
+
+    #pendingPartStates;
+
+    _replaceHTML(result, content, options) {
+      if (!SpellGlowStyles.enabled("character")) return super._replaceHTML(result, content, options);
+
+      // dnd5e reads these hidden configuration labels as each list control connects.
+      const listOptions = Object.values(result).flatMap(part => [
+        ...part.querySelectorAll("item-list-controls datalist[data-list] > option")
+      ]);
+      for (const option of listOptions) {
+        Object.defineProperty(option, "innerText", {
+          configurable: true,
+          get() { return this.textContent; }
+        });
+      }
+
+      // Restore state after all parts are in place so each insertion does not force a layout.
+      const pending = this.#pendingPartStates = [];
+      try {
+        const replacement = super._replaceHTML(result, content, options);
+        for (const partState of pending) super._syncPartState(...partState);
+        return replacement;
+      } finally {
+        this.#pendingPartStates = undefined;
+        for (const option of listOptions) delete option.innerText;
+      }
+    }
+
+    _syncPartState(...args) {
+      if (this.#pendingPartStates) this.#pendingPartStates.push(args);
+      else return super._syncPartState(...args);
+    }
   }
   class SpellNPCSheet extends NPCActorSheet {
     static DEFAULT_OPTIONS = sheetOptions("npc");

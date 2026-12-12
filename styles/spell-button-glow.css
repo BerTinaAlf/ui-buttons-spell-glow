@@ -6706,13 +6706,13 @@ dialog.application.menu-dialog.prosemirror:has(color-picker) :is(button, .button
   -webkit-backdrop-filter: none !important;
 }
 
-.dnd5e2.sheet.actor.character.spell-glow-window-dragging :is(
+.dnd5e2.sheet.actor.character:is(.spell-glow-window-dragging, .spell-glow-item-dragging) :is(
   .window-content,
   .meter:is(.hit-points, .hit-dice) .progress,
   .meter:is(.hit-points, .hit-dice) .label,
   .sheet-header > .right .inspiration
 )::before,
-.dnd5e2.sheet.actor.character.spell-glow-window-dragging :is(
+.dnd5e2.sheet.actor.character:is(.spell-glow-window-dragging, .spell-glow-item-dragging) :is(
   .window-content,
   .meter.hit-points .progress,
   .meter.hit-dice.progress,

@@ -822,7 +822,15 @@
       }, true);
     }
     document.addEventListener("reset", scheduleRefresh, true);
-    new MutationObserver(scheduleRefresh).observe(document.body, {
+    const rangeContent = selector + ", .spell-range-visual";
+    const containsRange = (node, query) => node instanceof Element && (node.matches(query) || node.querySelector(query));
+    new MutationObserver(records => {
+      const affected = records.some(({ type, target, addedNodes, removedNodes }) => {
+        if (type === "attributes") return sliders.has(target) || containsRange(target, selector);
+        return [...addedNodes, ...removedNodes].some(node => containsRange(node, rangeContent));
+      });
+      if (affected) scheduleRefresh();
+    }).observe(document.body, {
       childList: true, subtree: true, attributes: true,
       attributeFilter: ["class", "type", "min", "max", "step", "value", "disabled", "readonly", "dir", "orient"]
     });
@@ -889,6 +897,16 @@
     let nextId = 0;
     const panels = new Map();
     const hotbarFilters = new Map();
+    const refractionMaps = new Map();
+
+    function getRefractionMap(geometry, width, height, radii, bendX, bendY) {
+      let map = refractionMaps.get(geometry);
+      if (map) refractionMaps.delete(geometry);
+      else map = createRefractionMap(context, width, height, radii, bendX, bendY);
+      refractionMaps.set(geometry, map);
+      if (refractionMaps.size > 24) refractionMaps.delete(refractionMaps.keys().next().value);
+      return map;
+    }
 
     function createMapImage(result, href) {
       return svgElement("feImage", { width: "100%", height: "100%", result, preserveAspectRatio: "none", href });
@@ -989,7 +1007,8 @@
         releaseHotbarFilter(card);
         let shared = hotbarFilters.get(geometry);
         if (!shared) {
-          shared = { ...createFilter(createRefractionMap(context, width, height, radii, bendX, bendY)), users: 0 };
+          const map = getRefractionMap(geometry, width, height, radii, bendX, bendY);
+          shared = { ...createFilter(map), users: 0 };
           hotbarFilters.set(geometry, shared);
         }
         shared.users++;
@@ -999,7 +1018,7 @@
         return;
       }
 
-      const map = createRefractionMap(context, width, height, radii, bendX, bendY);
+      const map = getRefractionMap(geometry, width, height, radii, bendX, bendY);
 
       if (card.filter) {
         void transitionMap(panel, card, map, geometry);
@@ -1049,6 +1068,7 @@
           if (node.matches(".window-content") && target instanceof HTMLElement && target.matches(panelSelector)) observe(target);
         }
       }
+      if (!records.some(record => record.removedNodes.length)) return;
       for (const [panel, card] of panels) {
         if (panel.isConnected && panel.ownerDocument === document) continue;
         window.clearTimeout(card.timer);
@@ -1164,6 +1184,41 @@
     for (const app of foundry.applications.instances?.values() ?? []) install(app);
   }
 
+  function pauseCharacterAnimationsDuringItemDrag() {
+    const draggingClass = "spell-glow-item-dragging";
+    let sheet;
+    let timeout;
+
+    function clear() {
+      window.clearTimeout(timeout);
+      sheet?.classList.remove(draggingClass);
+      sheet = undefined;
+    }
+
+    document.addEventListener("dragover", event => {
+      const target = event.target.closest?.(".spell-glow-character-sheet");
+      if (target !== sheet) {
+        clear();
+        if (!target || !SpellGlowStyles.isStyled(target)) return;
+        if (!event.dataTransfer?.types.some(type => type === "text/plain" || type === "application/json")) return;
+        sheet = target;
+        sheet.classList.add(draggingClass);
+      }
+      if (!sheet) return;
+      window.clearTimeout(timeout);
+      // The drag source can be external or removed before it dispatches dragend.
+      timeout = window.setTimeout(clear, 800);
+    }, { capture: true, passive: true });
+    document.addEventListener("dragleave", event => {
+      if (event.target === sheet && !sheet.contains(event.relatedTarget)) clear();
+    }, true);
+    document.addEventListener("drop", clear, true);
+    document.addEventListener("dragend", clear, true);
+    Hooks.on("closeApplicationV2", () => {
+      if (sheet && !sheet.isConnected) clear();
+    });
+  }
+
   Hooks.once("ready", () => {
     if (!document.documentElement.classList.contains("spell-glow-any-enabled")) return;
     const fillColor = getComputedStyle(document.documentElement).getPropertyValue("--spell-volume-fill").trim() || "#929dc2";
@@ -1171,7 +1226,10 @@
     enableModeSwitch();
     enableRangeSliders(fillColor);
     enableHotbar();
-    enableCharacterWindowCompositorDrag();
+    if (SpellGlowStyles.enabled("character")) {
+      enableCharacterWindowCompositorDrag();
+      pauseCharacterAnimationsDuringItemDrag();
+    }
     enablePanelRefraction();
   });
 })();
