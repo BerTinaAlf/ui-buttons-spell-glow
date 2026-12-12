@@ -8,9 +8,6 @@
     + ` #scene-navigation .scene-navigation-menu .scene, #scene-navigation-expand, ${hotbarCardSelector}`;
   const svgNamespace = "http://www.w3.org/2000/svg";
   const filterProperty = "--spell-card-filter";
-  const statGlassWidth = 68;
-  const statGlassHeight = statGlassWidth * 54.354 / 122.52;
-  const statGlassPath = "M18.7 0H49.3Q51 0 52.27 1.13L66.73 13.95Q68 15.083 66.73 16.22L52.27 29.03Q51 30.166 49.3 30.166H18.7Q17 30.166 15.73 29.03L1.27 16.22Q0 15.083 1.27 13.95L15.73 1.13Q17 0 18.7 0Z";
   const inactiveInput = ":disabled, [readonly]";
   const clampUnit = value => Math.max(0, Math.min(1, value));
   const hotbarStylesheet = new URL("../styles/liquid-glass-hotbar.css", document.currentScript.src).href;
@@ -541,7 +538,8 @@
               lastFrame = undefined;
               return true;
             }
-            readyForTail = !!state.pending && !state.pending.frame && target === 1 && position.x >= target && !pressed;
+            readyForTail = !!state.pending && !state.pending.frame && target === 1 && position.x >= target && !pressed
+              && !toggle.closest(".dnd5e2.sheet.actor.character");
             lastFrame = moving ? now : undefined;
             return moving || position.x !== oldPosition || press.x !== oldPress;
           },
@@ -831,125 +829,8 @@
     refreshSliders();
   }
 
-  function enableCharacterStatCutouts() {
-    const svgImage = (viewBox, content) => {
-      const svg = `<svg xmlns="${svgNamespace}" viewBox="${viewBox}" preserveAspectRatio="none">${content}</svg>`;
-      return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
-    };
-    document.documentElement.style.setProperty("--spell-stat-shape",
-      svgImage("0 0 68 30.166", `<path d="${statGlassPath}"/>`));
-
-    const sheets = new WeakMap();
-
-    function trackSheet(app, sheet) {
-      if (!(sheet instanceof HTMLElement) || !sheet.matches(".spell-glow-character-sheet") || !SpellGlowStyles.isStyled(sheet)) return;
-      const content = sheet.querySelector(":scope > .window-content");
-      const body = content?.querySelector(".sheet-body");
-      const scroller = body?.querySelector(".main-content");
-      const sidebar = scroller?.querySelector(".sidebar");
-      const badges = [...sidebar?.querySelectorAll(".stats .lozenges > .lozenge") ?? []];
-      const previous = sheets.get(app);
-      if (previous?.sheet === sheet && previous.body === body && previous.badges.every((badge, index) => badge === badges[index])) {
-        previous.schedule();
-        return;
-      }
-      previous?.dispose();
-      if (badges.length !== 3) return;
-
-      const background = document.createElement("span");
-      background.className = "spell-character-content-background";
-      background.setAttribute("aria-hidden", "true");
-      // The sheet body's fade mask blocks refraction of the map behind it.
-      const glass = document.createElement("span");
-      glass.className = "spell-character-stat-glass";
-      glass.setAttribute("aria-hidden", "true");
-      const lenses = badges.map(() => glass.appendChild(document.createElement("span")));
-      content.prepend(background, glass);
-      let frame;
-      let lastMask;
-
-      function update() {
-        frame = undefined;
-        const bounds = sheet.getBoundingClientRect();
-        if (!sheet.clientWidth || !sheet.clientHeight || !bounds.width || !bounds.height) return;
-        const scaleX = bounds.width / sheet.offsetWidth;
-        const scaleY = bounds.height / sheet.offsetHeight;
-        const x = bounds.left + sheet.clientLeft * scaleX;
-        const y = bounds.top + sheet.clientTop * scaleY;
-        const width = sheet.clientWidth;
-        const height = sheet.clientHeight;
-        const round = value => Math.round(value * 100) / 100;
-        const rect = element => {
-          const box = element.getBoundingClientRect();
-          return [round((box.left - x) / scaleX), round((box.top - y) / scaleY),
-            round(box.width / scaleX), round(box.height / scaleY)];
-        };
-        const [scrollX, scrollY, scrollWidth, scrollHeight] = rect(scroller);
-        const badgeRects = badges.map(rect);
-        const holes = badgeRects.map(([left, top, w]) => {
-          return `<path d="${statGlassPath}" transform="translate(${left} ${top}) scale(${w / statGlassWidth})"/>`;
-        }).join("");
-        const mask = svgImage(`0 0 ${width} ${height}`, [
-          `<clipPath id="visible"><rect x="${scrollX}" y="${scrollY}" width="${scrollWidth}" height="${scrollHeight}"/></clipPath>`,
-          '<rect width="100%" height="100%" fill="white"/>',
-          `<g fill="#4d4d4d" clip-path="url(#visible)">${holes}</g>`
-        ].join(""));
-        if (mask !== lastMask) {
-          lastMask = mask;
-          sheet.style.setProperty("--spell-stat-cutouts", mask);
-          sheet.style.setProperty("--spell-stat-mask-size", `${width}px ${height}px`);
-          for (const layer of [content, body]) {
-            const [left, top] = rect(layer);
-            layer.style.setProperty("--spell-stat-mask-position", `${-left}px ${-top}px`);
-          }
-          const [contentX, contentY] = rect(content);
-          Object.assign(glass.style, {
-            left: `${scrollX - contentX}px`, top: `${scrollY - contentY}px`,
-            width: `${scrollWidth}px`, height: `${scrollHeight}px`
-          });
-          for (const [index, [left, top, width]] of badgeRects.entries()) {
-            Object.assign(lenses[index].style, {
-              left: `${left - scrollX}px`, top: `${top - scrollY}px`, width: `${width}px`
-            });
-          }
-          sheet.classList.add("spell-glow-stat-cutouts");
-        }
-        if (sidebar.getAnimations().some(animation => animation.transitionProperty === "margin-left"
-          && animation.playState === "running")) schedule();
-      }
-
-      function schedule() {
-        frame ??= requestAnimationFrame(update);
-      }
-
-      const resize = new ResizeObserver(schedule);
-      for (const element of [sheet, content, body, scroller, sidebar, ...badges]) resize.observe(element);
-      scroller.addEventListener("scroll", schedule, { passive: true });
-      sidebar.addEventListener("transitionrun", schedule);
-      const dispose = () => {
-        cancelAnimationFrame(frame);
-        resize.disconnect();
-        scroller.removeEventListener("scroll", schedule);
-        sidebar.removeEventListener("transitionrun", schedule);
-        background.remove();
-        glass.remove();
-        sheet.classList.remove("spell-glow-stat-cutouts");
-        sheet.style.removeProperty("--spell-stat-cutouts");
-        sheet.style.removeProperty("--spell-stat-mask-size");
-        for (const layer of [content, body]) layer.style.removeProperty("--spell-stat-mask-position");
-        sheets.delete(app);
-      };
-      sheets.set(app, { sheet, body, badges, schedule, dispose });
-      schedule();
-    }
-
-    Hooks.on("renderApplicationV2", trackSheet);
-    Hooks.on("closeApplicationV2", app => sheets.get(app)?.dispose());
-    for (const app of foundry.applications.instances?.values() ?? []) trackSheet(app, app.element);
-  }
-
   // Translate the upstream rounded-box distance and 12th-power rim bend to an SVG displacement map.
-  function createRefractionMap(context, width, height, radii, bendX, bendY, { edgeDistance, rimDepth, rimPower = 12 } = {}) {
+  function createRefractionMap(context, width, height, radii, bendX, bendY) {
     const { canvas } = context;
     const resolution = Math.min(1, 480 / Math.max(width, height));
     const mapWidth = Math.max(1, Math.round(width * resolution));
@@ -961,7 +842,7 @@
     const halfHeight = height / 2;
     const halfSize = Math.min(halfWidth, halfHeight);
     const [topLeft, topRight, bottomRight, bottomLeft] = radii.map(radius => Math.min(radius, halfSize));
-    const depth = rimDepth ?? halfSize * 0.7;
+    const depth = halfSize * 0.7;
     const scale = Math.max(1, 2 * Math.max(bendX, bendY));
     const redScale = 255 * bendX / scale;
     const greenScale = 255 * bendY / scale;
@@ -975,12 +856,10 @@
         const radius = px < 0 ? leftRadius : rightRadius;
         const qx = Math.abs(px) - halfWidth + radius;
         const qy = Math.abs(py) - halfHeight + radius;
-        const distance = edgeDistance
-          ? edgeDistance(px, py)
-          : (qx > 0 && qy > 0 ? Math.sqrt(qx * qx + qy * qy) : Math.max(qx, qy)) - radius;
+        const distance = (qx > 0 && qy > 0 ? Math.sqrt(qx * qx + qy * qy) : Math.max(qx, qy)) - radius;
         const ratio = Math.max(0, 1 - Math.abs(distance) / depth);
         const coverage = Math.min(1, Math.max(0, (1.5 - distance) / 2));
-        const strength = ratio ** rimPower * coverage ** 2 * (3 - 2 * coverage);
+        const strength = ratio ** 12 * coverage ** 2 * (3 - 2 * coverage);
         const length = Math.max(Math.sqrt(px * px + py * py), 0.0001);
         const index = (y * mapWidth + x) * 4;
         image.data[index] = 127.5 - px / length * strength * redScale;
@@ -1023,27 +902,6 @@
       filter.append(image, displacement);
       defs.append(filter);
       return { filter, image, displacement, value: `url("#${id}") blur(3px) saturate(1.5)` };
-    }
-
-    if (SpellGlowStyles.enabled("character")) {
-      // The three stats use the same flat-top hexagon and share one static refraction map.
-      const width = statGlassWidth;
-      const height = statGlassHeight;
-      const run = width / 4;
-      const rise = height / 2;
-      const sideLength = Math.hypot(run, rise);
-      const edgeDistance = (x, y) => Math.max(
-        Math.abs(y) - rise,
-        ((Math.abs(x) - width / 2) * rise + Math.abs(y) * run) / sideLength
-      );
-      const map = createRefractionMap(context, width, height, [0, 0, 0, 0], width * 0.44, height * 0.44, {
-        edgeDistance,
-        rimDepth: height,
-        rimPower: 5
-      });
-      const { filter } = createFilter(map);
-      filter.append(svgElement("feGaussianBlur", { stdDeviation: `${0.65 / width} ${0.65 / height}` }));
-      document.documentElement.style.setProperty("--spell-lozenge-refraction", `url("#${filter.id}")`);
     }
 
     function releaseHotbarFilter(card) {
@@ -1208,6 +1066,104 @@
     });
   }
 
+  function enableCharacterWindowCompositorDrag() {
+    if (!CSS.supports("translate", "0 0")) return;
+
+    const records = new WeakMap();
+    const elements = new WeakMap();
+    let active;
+
+    function install(app) {
+      const element = app?.element;
+      if (!(element instanceof HTMLElement) || !element.matches(".spell-glow-character-sheet")) return;
+
+      // Foundry reuses the sheet instance but creates a new frame after closing it.
+      const previous = records.get(app);
+      if (previous) {
+        if (previous.element === element) return;
+        unbindFrame(previous);
+        previous.element = element;
+        elements.set(element, previous);
+        return;
+      }
+
+      const original = app.setPosition;
+      const state = { active: false };
+      const record = { app, element, original, state };
+      app.setPosition = function(position) {
+        const { element } = record;
+        if (!state.active || !position || !element?.isConnected) return original.call(this, position);
+
+        const current = this.position ?? {};
+        const scale = Number(position.scale ?? current.scale) || 1;
+        const width = Number(position.width ?? current.width) || element.offsetWidth;
+        const height = Number(position.height ?? current.height) || element.offsetHeight;
+        const left = Number(position.left);
+        const top = Number(position.top);
+        if (![width, height, left, top].every(Number.isFinite)) return original.call(this, position);
+
+        const viewport = element.ownerDocument.documentElement;
+        const boundedLeft = Math.clamp(left, 0, Math.max(viewport.clientWidth - width * scale, 0));
+        const boundedTop = Math.clamp(top, 0, Math.max(viewport.clientHeight - height * scale, 0));
+        state.lastPosition = { ...position, left: boundedLeft, top: boundedTop };
+        element.style.translate = `${boundedLeft - state.baseLeft}px ${boundedTop - state.baseTop}px`;
+        return state.lastPosition;
+      };
+      records.set(app, record);
+      elements.set(element, record);
+    }
+
+    function finish(record) {
+      const { app, element, original, state } = record;
+      if (!state.active) return;
+      state.active = false;
+      element.classList.remove("spell-glow-window-dragging");
+      element.style.translate = state.previousTranslate;
+      if (state.lastPosition && element.isConnected && app.element === element) original.call(app, state.lastPosition);
+      state.lastPosition = undefined;
+      if (active === record) active = undefined;
+    }
+
+    function unbindFrame(record) {
+      if (!record?.element) return;
+      finish(record);
+      elements.delete(record.element);
+      record.element = undefined;
+    }
+
+    document.addEventListener("pointerdown", event => {
+      if (event.button !== 0 || !(event.target instanceof Element)) return;
+      const header = event.target.closest(".spell-glow-character-sheet > .window-header");
+      const element = header?.parentElement;
+      const record = element && elements.get(element);
+      if (!record || event.target.closest(".header-control, button, a, input, select, textarea, [data-action], slide-toggle")) return;
+
+      if (active) finish(active);
+      const current = record.app.position ?? {};
+      record.state.active = true;
+      record.state.pointerId = event.pointerId;
+      record.state.baseLeft = Number(current.left) || 0;
+      record.state.baseTop = Number(current.top) || 0;
+      record.state.previousTranslate = element.style.translate;
+      record.state.lastPosition = undefined;
+      element.classList.add("spell-glow-window-dragging");
+      element.style.translate = "0 0";
+      active = record;
+    }, true);
+
+    function release(event) {
+      if (!active || (event.type !== "blur" && event.pointerId !== active.state.pointerId)) return;
+      finish(active);
+    }
+
+    window.addEventListener("pointerup", release, true);
+    window.addEventListener("pointercancel", release, true);
+    window.addEventListener("blur", release);
+    Hooks.on("renderApplicationV2", install);
+    Hooks.on("closeApplicationV2", app => unbindFrame(records.get(app)));
+    for (const app of foundry.applications.instances?.values() ?? []) install(app);
+  }
+
   Hooks.once("ready", () => {
     if (!document.documentElement.classList.contains("spell-glow-any-enabled")) return;
     const fillColor = getComputedStyle(document.documentElement).getPropertyValue("--spell-volume-fill").trim() || "#929dc2";
@@ -1215,7 +1171,7 @@
     enableModeSwitch();
     enableRangeSliders(fillColor);
     enableHotbar();
-    if (SpellGlowStyles.enabled("character")) enableCharacterStatCutouts();
+    enableCharacterWindowCompositorDrag();
     enablePanelRefraction();
   });
 })();

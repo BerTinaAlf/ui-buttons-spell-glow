@@ -2426,12 +2426,11 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
 
 .dnd5e2.sheet.actor.character .window-content,
 .window-app.dnd5e2.sheet.actor.character .window-content {
-  --spell-character-content-background:
+  background:
     url("../assets/magic-circle.svg") no-repeat calc(100% + clamp(5.5rem, 10vw, 9rem)) calc(100% + clamp(6.5rem, 12vw, 10rem)) / clamp(20rem, 48vw, 43rem) clamp(20rem, 48vw, 43rem),
     linear-gradient(180deg, rgba(20, 24, 42, 0.32), rgba(30, 34, 54, 0.38) 15rem, rgba(20, 22, 38, 0.42)),
     radial-gradient(circle at 76% 56%, rgba(177, 96, 255, 0.06), transparent 18rem),
-    radial-gradient(circle at 24% 36%, rgba(98, 214, 255, 0.045), transparent 16rem);
-  background: var(--spell-character-content-background) !important;
+    radial-gradient(circle at 24% 36%, rgba(98, 214, 255, 0.045), transparent 16rem) !important;
 }
 
 .dnd5e2.sheet.actor.character:not(.minimized) .window-content::before,
@@ -2462,9 +2461,8 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
 
 .dnd5e2.sheet.actor.character .sheet-body,
 .window-app.dnd5e2.sheet.actor.character .sheet-body {
-  --spell-character-body-background:
-    linear-gradient(180deg, rgba(78, 88, 112, 0.34), rgba(42, 47, 70, 0.38) 5rem, rgba(30, 32, 52, 0.4));
-  background: var(--spell-character-body-background) !important;
+  background:
+    linear-gradient(180deg, rgba(78, 88, 112, 0.34), rgba(42, 47, 70, 0.38) 5rem, rgba(30, 32, 52, 0.4)) !important;
   mask-image: linear-gradient(to bottom, transparent 0, rgba(0, 0, 0, 0.36) 10px, black 34px);
   -webkit-mask-image: linear-gradient(to bottom, transparent 0, rgba(0, 0, 0, 0.36) 10px, black 34px);
 }
@@ -2572,40 +2570,35 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
   isolation: isolate;
   background: none !important;
   color: #fffaf0 !important;
-  filter: none;
-}
-
-.dnd5e2.sheet.actor.character .sheet-body .sidebar .card .stats .lozenges .lozenge::before,
-.dnd5e2.sheet.actor.character .sheet-body .sidebar .card .stats .lozenges .lozenge::after,
-.window-app.dnd5e2.sheet.actor.character .sheet-body .sidebar .card .stats .lozenges .lozenge::before,
-.window-app.dnd5e2.sheet.actor.character .sheet-body .sidebar .card .stats .lozenges .lozenge::after {
-  position: absolute;
-  inset: 0 0 auto;
-  z-index: -1;
-  content: "";
-  aspect-ratio: 122.52 / 54.354;
-  pointer-events: none;
+  filter:
+    drop-shadow(0 3px 5px rgba(4, 6, 16, 0.56))
+    drop-shadow(0 0 7px rgba(98, 214, 255, 0.18)) !important;
 }
 
 .dnd5e2.sheet.actor.character .sheet-body .sidebar .card .stats .lozenges .lozenge::before,
 .window-app.dnd5e2.sheet.actor.character .sheet-body .sidebar .card .stats .lozenges .lozenge::before {
-  mask: var(--spell-stat-shape) center / 100% 100% no-repeat;
-  background:
-    linear-gradient(180deg, rgba(233, 246, 255, 0.44), rgba(233, 246, 255, 0.1) 22%, transparent 48%, rgba(8, 14, 28, 0.22)),
-    linear-gradient(112deg, rgba(182, 218, 255, 0.16), transparent 46%, rgba(182, 218, 255, 0.08)),
-    rgba(110, 138, 182, 0.12);
-  backdrop-filter: var(--spell-lozenge-refraction, blur(0.65px));
-  -webkit-backdrop-filter: var(--spell-lozenge-refraction, blur(0.65px));
+  position: absolute;
+  inset: 0.08rem 0.08rem 0.55rem;
+  z-index: -2;
+  content: "";
+  border: 1px solid rgba(255, 226, 150, 0.82);
+  clip-path: polygon(14% 50%, 31% 18%, 69% 18%, 86% 50%, 69% 82%, 31% 82%);
+  box-shadow:
+    inset 0 0 0 2px rgba(7, 10, 24, 0.76),
+    inset 0 5px 10px rgba(255, 255, 255, 0.12),
+    inset 0 -7px 12px rgba(7, 10, 24, 0.44),
+    0 0 0 1px rgba(5, 6, 14, 0.86),
+    0 0 10px rgba(98, 214, 255, 0.2);
 }
 
 .dnd5e2.sheet.actor.character .sheet-body .sidebar .card .stats .lozenges .lozenge::after,
 .window-app.dnd5e2.sheet.actor.character .sheet-body .sidebar .card .stats .lozenges .lozenge::after {
-  mask:
-    var(--spell-stat-shape) center / 100% 100% no-repeat,
-    var(--spell-stat-shape) center / calc(100% - 4px) calc(100% - 3px) no-repeat;
-  mask-composite: exclude;
-  background: linear-gradient(155deg, rgba(241, 250, 255, 0.95), rgba(184, 216, 255, 0.42) 46%,
-    rgba(74, 103, 154, 0.37) 70%, rgba(197, 222, 255, 0.65));
+  position: absolute;
+  content: "";
+  pointer-events: none;
+  background:
+    linear-gradient(120deg, transparent 0 38%, rgba(255, 255, 255, 0.42) 39% 42%, transparent 43% 100%),
+    linear-gradient(28deg, transparent 0 62%, rgba(98, 214, 255, 0.28) 63% 66%, transparent 67% 100%);
 }
 
 .dnd5e2.sheet.actor.character .sheet-body .sidebar .card .stats .lozenges .lozenge .value,
@@ -2696,6 +2689,19 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
 .dnd5e2.sheet.actor.character .ac-badge::after,
 .window-app.dnd5e2.sheet.actor.character .ac-badge::after {
   inset: 0;
+  z-index: -1;
+  clip-path: none;
+  opacity: 1;
+}
+
+.dnd5e2.sheet.actor.character .sheet-body .sidebar .card .stats .lozenges .lozenge::before,
+.window-app.dnd5e2.sheet.actor.character .sheet-body .sidebar .card .stats .lozenges .lozenge::before {
+  border: 0 !important;
+}
+
+.dnd5e2.sheet.actor.character .sheet-body .sidebar .card .stats .lozenges .lozenge::after,
+.window-app.dnd5e2.sheet.actor.character .sheet-body .sidebar .card .stats .lozenges .lozenge::after {
+  inset: 0 0 0.55rem;
   z-index: -1;
   clip-path: none;
   opacity: 1;
@@ -3038,6 +3044,43 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
   .tab.description
 ) :is(.editor-content h1, .editor-content h2, .editor-content h3, .editor-content h4, .editor-content h5, .editor-content h6) {
   font-family: "Roboto Slab", serif !important;
+}
+
+/* 0.1.62 - richer blue stat crystals plus restored inspiration badge. */
+.dnd5e2.sheet.actor.character .sheet-body .sidebar .card .stats .lozenges .lozenge::before,
+.window-app.dnd5e2.sheet.actor.character .sheet-body .sidebar .card .stats .lozenges .lozenge::before {
+  background:
+    radial-gradient(circle at 24% 24%, rgba(255, 255, 255, 0.42) 0 1px, transparent 1.8px),
+    radial-gradient(circle at 78% 31%, rgba(170, 225, 255, 0.62) 0 0.9px, transparent 1.7px),
+    radial-gradient(circle at 63% 70%, rgba(177, 96, 255, 0.36) 0 1px, transparent 1.9px),
+    radial-gradient(circle at 35% 76%, rgba(98, 214, 255, 0.42) 0 0.8px, transparent 1.6px),
+    linear-gradient(116deg, transparent 0 33%, rgba(255, 255, 255, 0.2) 34% 36%, transparent 37% 100%),
+    linear-gradient(28deg, transparent 0 60%, rgba(98, 214, 255, 0.2) 61% 63%, transparent 64% 100%),
+    radial-gradient(circle at 28% 18%, rgba(210, 238, 255, 0.28), transparent 20%),
+    radial-gradient(circle at 74% 66%, rgba(86, 114, 190, 0.34), transparent 32%),
+    linear-gradient(135deg, rgba(31, 83, 132, 0.68), rgba(12, 39, 83, 0.78) 40%, rgba(19, 34, 78, 0.84) 68%, rgba(5, 14, 36, 0.88)) !important;
+  box-shadow:
+    inset 0 5px 10px rgba(255, 255, 255, 0.12),
+    inset 0 -8px 14px rgba(3, 8, 24, 0.48),
+    inset 0 0 0 1px rgba(98, 214, 255, 0.16),
+    0 0 11px rgba(98, 214, 255, 0.24) !important;
+}
+
+.dnd5e2.sheet.actor.character .sheet-body .sidebar .card .stats .lozenges .lozenge::after,
+.window-app.dnd5e2.sheet.actor.character .sheet-body .sidebar .card .stats .lozenges .lozenge::after {
+  background:
+    radial-gradient(circle at 18% 38%, rgba(255, 255, 255, 0.3) 0 0.8px, transparent 1.5px),
+    radial-gradient(circle at 82% 28%, rgba(98, 214, 255, 0.36) 0 0.8px, transparent 1.5px),
+    linear-gradient(120deg, transparent 0 38%, rgba(255, 255, 255, 0.28) 39% 41%, transparent 42% 100%),
+    linear-gradient(28deg, transparent 0 62%, rgba(98, 214, 255, 0.22) 63% 65%, transparent 66% 100%),
+    url("/systems/dnd5e/ui/lozenge.svg") no-repeat top center / contain !important;
+  filter:
+    sepia(1)
+    saturate(1.05)
+    hue-rotate(165deg)
+    brightness(0.62)
+    contrast(1.08)
+    drop-shadow(0 0 4px rgba(98, 214, 255, 0.18));
 }
 
 .dnd5e2.sheet.actor.character .sheet-header > .right .level-badge,
@@ -6538,10 +6581,9 @@ dialog.application.menu-dialog.prosemirror:has(color-picker) :is(button, .button
 #hotbar #action-bar > .slot {
   border: 1px solid rgba(228, 238, 250, 0.43) !important;
   border-radius: var(--spell-card-radius, 22px) !important;
-  --spell-card-background:
+  background:
     linear-gradient(155deg, rgba(255, 255, 255, 0.08), transparent 38%, rgba(5, 9, 17, 0.1)),
-    var(--spell-card-tint, rgb(var(--spell-card-rgb) / var(--spell-card-opacity, 0.62)));
-  background: var(--spell-card-background) !important;
+    var(--spell-card-tint, rgb(var(--spell-card-rgb) / var(--spell-card-opacity, 0.62))) !important;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.19),
     var(--spell-card-shadow, 0 16.5px 36px rgba(0, 0, 0, 0.16), 0 26.4px 55.9px rgba(0, 0, 0, 0.12)) !important;
@@ -6648,6 +6690,38 @@ dialog.application.menu-dialog.prosemirror:has(color-picker) :is(button, .button
   }
 }
 
+/* Promote the complex character sheet to a compositor layer while it moves. */
+:is(.app, .application, .window-app, .dialog, .sheet, .sidebar-popout).spell-glow-window-dragging {
+  will-change: transform, translate;
+}
+
+/* Keep the outer glass frame live while avoiding nested backdrop samples during movement. */
+.dnd5e2.sheet.actor.character.spell-glow-window-dragging :is(
+  .death-saves,
+  nav.tabs.tabs-right,
+  filigree-box:is(.skills, .tools, .saves),
+  .meter:is(.hit-points, .hit-dice)
+) {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.dnd5e2.sheet.actor.character.spell-glow-window-dragging :is(
+  .window-content,
+  .meter:is(.hit-points, .hit-dice) .progress,
+  .meter:is(.hit-points, .hit-dice) .label,
+  .sheet-header > .right .inspiration
+)::before,
+.dnd5e2.sheet.actor.character.spell-glow-window-dragging :is(
+  .window-content,
+  .meter.hit-points .progress,
+  .meter.hit-dice.progress,
+  .meter:is(.hit-points, .hit-dice) .label,
+  .sheet-header > .right .inspiration
+)::after {
+  animation-play-state: paused !important;
+}
+
 .dnd5e2:is(.sheet.actor.npc, .sheet.item) {
   --spell-card-opacity: 0.7;
 }
@@ -6663,77 +6737,6 @@ dialog.application.menu-dialog.prosemirror:has(color-picker) :is(button, .button
 /* The glass frame replaces the native dnd5e border and shadow for vertical tabs. */
 .dnd5e2:is(.vertical-tabs, .sheet.actor.character).spell-glow-framed-window::after {
   content: none !important;
-}
-
-/* Thin the background layers beneath the three stat controls. */
-.dnd5e2.sheet.actor.character.spell-glow-stat-cutouts {
-  &,
-  & > .window-content,
-  & > .window-content .sheet-body {
-    background: none !important;
-  }
-
-  & {
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-  }
-
-  & > .window-content {
-    isolation: isolate;
-  }
-
-  &::after,
-  & > .window-content > .spell-character-content-background,
-  & > .window-content .sheet-body::before {
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    content: "" !important;
-    pointer-events: none;
-    border-radius: inherit;
-    mask: var(--spell-stat-cutouts) var(--spell-stat-mask-position, 0 0) / var(--spell-stat-mask-size) no-repeat luminance;
-  }
-
-  &::after {
-    background: var(--spell-card-background);
-    backdrop-filter: var(--spell-card-filter, blur(3px) saturate(1.5));
-    -webkit-backdrop-filter: var(--spell-card-filter, blur(3px) saturate(1.5));
-  }
-
-  & > .window-content > .spell-character-content-background {
-    background: var(--spell-character-content-background);
-  }
-
-  & > .window-content > .spell-character-stat-glass {
-    position: absolute;
-    z-index: -1;
-    overflow: hidden;
-    pointer-events: none;
-
-    & > span {
-      position: absolute;
-      aspect-ratio: 122.52 / 54.354;
-      mask: var(--spell-stat-shape) center / 100% 100% no-repeat;
-      backdrop-filter: var(--spell-lozenge-refraction, blur(0.65px));
-      -webkit-backdrop-filter: var(--spell-lozenge-refraction, blur(0.65px));
-    }
-  }
-
-  & .stats .lozenges > .lozenge::before {
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
-
-  & > .window-content .sheet-body::before {
-    background: var(--spell-character-body-background);
-  }
-
-  & > .window-content::before {
-    mask:
-      linear-gradient(to bottom, black 32%, rgba(0, 0, 0, 0.72) 55%, rgba(0, 0, 0, 0.25) 76%, transparent 100%),
-      var(--spell-stat-cutouts) var(--spell-stat-mask-position) / var(--spell-stat-mask-size) no-repeat luminance;
-    mask-composite: intersect;
-  }
 }
 
 .dnd5e2.sheet.spell-glow-framed-window {
