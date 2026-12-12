@@ -1045,8 +1045,8 @@
 
 }
 
-/* D&D 5e owns the position and interaction styles of these inventory actions. */
-@scope (:scope) to (.dnd5e2.sheet.actor:is(.encounter, .vehicle) .inventory-element .item-controls > .item-control) {
+/* D&D 5e owns the layout of its list actions across sheets. */
+@scope (:scope) to (.dnd5e2 .items-section :is(.item-controls, .effect-controls)) {
 
 button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-container button, .sah-portrait-gallery button, .sah-portrait-picker button)):not(#hotbar button):not(#bg3-hotbar-container button):not(.dnd5e2.sheet.actor button:is(.inspiration, .death-save, .pip, :where(.vehicle) :is(.sidebar-collapser, .create-child))):not(.radio-button),
 .button,
@@ -4198,63 +4198,13 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
   font-size: 1.12rem !important;
 }
 
-/* Give effect actions their own space beside the source column. */
-.dnd5e2.sheet.actor .effects-list .item-row > .effect-controls {
-  flex-shrink: 0;
-  min-width: max-content;
-  justify-content: flex-end;
-  gap: 0.5rem;
-  padding-inline: 0.5rem;
-}
-
-.dnd5e2.sheet.actor .effects-list .item-row > .effect-controls > .effect-control {
-  position: relative;
-  inset: auto;
+.dnd5e2.sheet.actor .effect-controls > .effect-control[data-action="toggle"]:is(.active, :hover, :focus-visible) {
+  color: #f9fbff;
+  text-shadow: 0 0 4px rgba(98, 214, 255, 0.76), 0 0 9px rgba(177, 96, 255, 0.58);
 }
 
 .dnd5e2.sheet.actor .effects-list .item-row > .effect-detail .effect-source {
   overflow-wrap: anywhere;
-}
-
-/* 0.2.19 - keep character and NPC inventory/spell row controls in the native dnd5e positions. */
-.dnd5e2.sheet.actor:is(.character, .npc) .inventory-element .items-section .items-header .item-controls,
-.dnd5e2.sheet.actor:is(.character, .npc) .inventory-element .items-section .item .item-controls,
-.window-app.dnd5e2.sheet.actor:is(.character, .npc) .inventory-element .items-section .items-header .item-controls,
-.window-app.dnd5e2.sheet.actor:is(.character, .npc) .inventory-element .items-section .item .item-controls,
-.application.dnd5e2.sheet.actor:is(.character, .npc) .inventory-element .items-section .items-header .item-controls,
-.application.dnd5e2.sheet.actor:is(.character, .npc) .inventory-element .items-section .item .item-controls {
-  width: 70px !important;
-  min-width: 70px !important;
-  align-items: stretch !important;
-  justify-content: center !important;
-  gap: 4px !important;
-  padding: 0 38px 0 4px !important;
-  position: relative !important;
-}
-
-.dnd5e2.sheet.actor:is(.character, .npc) .inventory-element .items-section .item .item-controls :is([data-context-menu], [data-toggle-description], [data-action="toggleExpand"]),
-.dnd5e2.sheet.actor:is(.character, .npc) .inventory-element .items-section .items-header .item-controls :is([data-context-menu], [data-toggle-description], [data-action="toggleExpand"]),
-.window-app.dnd5e2.sheet.actor:is(.character, .npc) .inventory-element .items-section .item .item-controls :is([data-context-menu], [data-toggle-description], [data-action="toggleExpand"]),
-.window-app.dnd5e2.sheet.actor:is(.character, .npc) .inventory-element .items-section .items-header .item-controls :is([data-context-menu], [data-toggle-description], [data-action="toggleExpand"]),
-.application.dnd5e2.sheet.actor:is(.character, .npc) .inventory-element .items-section .item .item-controls :is([data-context-menu], [data-toggle-description], [data-action="toggleExpand"]),
-.application.dnd5e2.sheet.actor:is(.character, .npc) .inventory-element .items-section .items-header .item-controls :is([data-context-menu], [data-toggle-description], [data-action="toggleExpand"]) {
-  position: absolute !important;
-  inset: 0 0 0 auto !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: end !important;
-  width: auto !important;
-  padding: 0 10px 0 5px !important;
-}
-
-.dnd5e2.sheet.actor:is(.character, .npc) .inventory-element .items-section .item .item-controls :is([data-toggle-description], [data-action="toggleExpand"]),
-.dnd5e2.sheet.actor:is(.character, .npc) .inventory-element .items-section .items-header .item-controls :is([data-toggle-description], [data-action="toggleExpand"]),
-.window-app.dnd5e2.sheet.actor:is(.character, .npc) .inventory-element .items-section .item .item-controls :is([data-toggle-description], [data-action="toggleExpand"]),
-.window-app.dnd5e2.sheet.actor:is(.character, .npc) .inventory-element .items-section .items-header .item-controls :is([data-toggle-description], [data-action="toggleExpand"]),
-.application.dnd5e2.sheet.actor:is(.character, .npc) .inventory-element .items-section .item .item-controls :is([data-toggle-description], [data-action="toggleExpand"]),
-.application.dnd5e2.sheet.actor:is(.character, .npc) .inventory-element .items-section .items-header .item-controls :is([data-toggle-description], [data-action="toggleExpand"]) {
-  right: 20px !important;
-  padding: 0 !important;
 }
 
 /* 0.2.19 - share player-sheet equip, attune, and preparation state colors with NPC and encounter sheets. */
@@ -4314,7 +4264,7 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
   display: none !important;
 }
 
-/* 0.2.12 - restore native create button placement and item activity controls. */
+/* 0.2.12 - restore native create button placement. */
 .dnd5e2.sheet:is(.item, .actor):not(.minimized, .vehicle) .window-content,
 .window-app.dnd5e2.sheet:is(.item, .actor):not(.minimized, .vehicle) .window-content,
 .application.dnd5e2.sheet:is(.item, .actor):not(.minimized, .vehicle) .window-content {
@@ -4375,74 +4325,6 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
   padding: 0 !important;
   line-height: 24px !important;
   z-index: 5 !important;
-}
-
-.dnd5e2.sheet.item .activities-list .item-row,
-.window-app.dnd5e2.sheet.item .activities-list .item-row,
-.application.dnd5e2.sheet.item .activities-list .item-row {
-  display: flex !important;
-  align-items: stretch !important;
-}
-
-.dnd5e2.sheet.item .activities-list .activity-name,
-.window-app.dnd5e2.sheet.item .activities-list .activity-name,
-.application.dnd5e2.sheet.item .activities-list .activity-name {
-  flex: 1 1 auto !important;
-  min-width: 0 !important;
-}
-
-.dnd5e2.sheet.item .activities-list .activity-controls,
-.window-app.dnd5e2.sheet.item .activities-list .activity-controls,
-.application.dnd5e2.sheet.item .activities-list .activity-controls {
-  flex: 0 0 70px !important;
-  width: 70px !important;
-  min-width: 70px !important;
-  padding: 0 38px 0 4px !important;
-  position: relative !important;
-  display: flex !important;
-  align-items: stretch !important;
-  justify-content: center !important;
-  gap: 4px !important;
-  overflow: visible !important;
-}
-
-.dnd5e2.sheet.item .activities-list .activity-controls > .control-button,
-.window-app.dnd5e2.sheet.item .activities-list .activity-controls > .control-button,
-.application.dnd5e2.sheet.item .activities-list .activity-controls > .control-button {
-  position: relative !important;
-  inset: auto !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  width: auto !important;
-  min-width: 0 !important;
-  height: auto !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  transform: none !important;
-}
-
-.dnd5e2.sheet.item .activities-list .activity-controls > [data-context-menu],
-.window-app.dnd5e2.sheet.item .activities-list .activity-controls > [data-context-menu],
-.application.dnd5e2.sheet.item .activities-list .activity-controls > [data-context-menu] {
-  position: absolute !important;
-  inset: 0 0 0 auto !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: flex-end !important;
-  width: auto !important;
-  min-width: 0 !important;
-  height: auto !important;
-  margin: 0 !important;
-  padding: 0 10px 0 5px !important;
-  transform: none !important;
-}
-
-.dnd5e2.sheet.item .activities-list .activity-controls > button::after,
-.window-app.dnd5e2.sheet.item .activities-list .activity-controls > button::after,
-.application.dnd5e2.sheet.item .activities-list .activity-controls > button::after {
-  content: none !important;
-  display: none !important;
 }
 
 /* 0.1.72 - pin read-only item sheet physical fields to the far right. */
