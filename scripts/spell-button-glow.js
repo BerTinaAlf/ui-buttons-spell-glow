@@ -432,16 +432,19 @@
       }
 
       getData() {
-        const settings = this.draft?.settings ?? getSettings();
+        const settings = getSettings();
+        const draft = this.draft?.settings;
         const expanded = this.draft?.expanded;
         this.draft = null;
         return { groups: getConfigGroups().map((group, index) => ({
           ...group,
           title: game.i18n.localize(group.title),
           expanded: expanded ? expanded.has(group.id) : index === 0,
-          checked: settings[group.id]?.visible !== false,
+          checked: (draft?.[group.id]?.visible ?? settings[group.id]?.visible) !== false,
           tools: group.tools.map(tool => ({
-            ...tool, title: game.i18n.localize(tool.title), checked: settings[group.id]?.tools?.[tool.id] !== false
+            ...tool,
+            title: game.i18n.localize(tool.title),
+            checked: (draft?.[group.id]?.tools?.[tool.id] ?? settings[group.id]?.tools?.[tool.id]) !== false
           }))
         })) };
       }
@@ -579,9 +582,12 @@ document.addEventListener(
     if (!button || !SpellGlowStyles.isStyled(button)) return;
     if (getComputedStyle(button).getPropertyValue("--spell-button-glow").trim() !== "1") return;
 
-    window.clearTimeout(castingTimers.get(button));
-    button.classList.remove("spell-casting");
-    void button.offsetWidth;
+    const previousTimer = castingTimers.get(button);
+    if (previousTimer !== undefined) {
+      window.clearTimeout(previousTimer);
+      button.classList.remove("spell-casting");
+      void button.offsetWidth;
+    }
     button.classList.add("spell-casting");
     createSpellMistBurst(button);
 

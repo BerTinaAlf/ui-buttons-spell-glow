@@ -2378,28 +2378,6 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
   border: 1px solid rgba(184, 210, 255, 0.18);
 }
 
-@keyframes spell-ability-motes {
-  0% {
-    opacity: 0.38;
-    transform: translate3d(0, 0, 0);
-  }
-
-  100% {
-    opacity: 0.68;
-    transform: translate3d(1px, -1px, 0);
-  }
-}
-
-.dnd5e2.sheet.actor.character .ability-scores .ability-score::before,
-.window-app.dnd5e2.sheet.actor.character .ability-scores .ability-score::before {
-  inset: -0.38rem -0.28rem -0.14rem;
-}
-
-.dnd5e2.sheet.actor.character .ability-scores .ability-score::after,
-.window-app.dnd5e2.sheet.actor.character .ability-scores .ability-score::after {
-  inset: -0.46rem -0.38rem -0.2rem;
-}
-
 .dnd5e2.sheet.actor.character .ability-scores .ability-score .score,
 .window-app.dnd5e2.sheet.actor.character .ability-scores .ability-score .score {
   position: relative;
@@ -2472,50 +2450,6 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
   opacity: 0.14;
   mask-image: linear-gradient(to bottom, transparent, black 8rem);
   -webkit-mask-image: linear-gradient(to bottom, transparent, black 8rem);
-}
-
-/* 0.1.100 - the arcane circle is a true transparent SVG clipped by the character window. */
-
-.dnd5e2.sheet.actor.character .ability-scores .ability-score::before,
-.window-app.dnd5e2.sheet.actor.character .ability-scores .ability-score::before {
-  z-index: -1;
-  clip-path: polygon(
-    50% 0%,
-    63% 24%,
-    90% 24%,
-    74% 50%,
-    90% 76%,
-    63% 76%,
-    50% 100%,
-    37% 76%,
-    10% 76%,
-    26% 50%,
-    10% 24%,
-    37% 24%
-  );
-}
-
-.dnd5e2.sheet.actor.character .ability-scores .ability-score::after,
-.window-app.dnd5e2.sheet.actor.character .ability-scores .ability-score::after {
-  z-index: 0;
-  opacity: 1;
-  clip-path: polygon(
-    50% 0%,
-    63% 24%,
-    90% 24%,
-    74% 50%,
-    90% 76%,
-    63% 76%,
-    50% 100%,
-    37% 76%,
-    10% 76%,
-    26% 50%,
-    10% 24%,
-    37% 24%
-  );
-  filter:
-    drop-shadow(0 0 2px rgba(134, 104, 45, 0.18))
-    drop-shadow(0 0 5px rgba(98, 214, 255, 0.16));
 }
 
 .dnd5e2.sheet.actor.character :is(.level-badge, .ac-badge),
@@ -2717,7 +2651,7 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
 
 .dnd5e2.sheet.actor.character .level-badge::after,
 .window-app.dnd5e2.sheet.actor.character .level-badge::after {
-  background: url("/systems/dnd5e/ui/level-badge.webp") no-repeat center / contain !important;
+  background: url("../../../systems/dnd5e/ui/level-badge.webp") no-repeat center / contain !important;
   filter:
     sepia(1)
     saturate(1.15)
@@ -2729,7 +2663,7 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
 
 .dnd5e2.sheet.actor.character .ac-badge::after,
 .window-app.dnd5e2.sheet.actor.character .ac-badge::after {
-  background: url("/systems/dnd5e/ui/ac-badge.webp") no-repeat center / contain !important;
+  background: url("../../../systems/dnd5e/ui/ac-badge.webp") no-repeat center / contain !important;
   filter:
     sepia(1)
     saturate(1.15)
@@ -3073,7 +3007,7 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
     radial-gradient(circle at 82% 28%, rgba(98, 214, 255, 0.36) 0 0.8px, transparent 1.5px),
     linear-gradient(120deg, transparent 0 38%, rgba(255, 255, 255, 0.28) 39% 41%, transparent 42% 100%),
     linear-gradient(28deg, transparent 0 62%, rgba(98, 214, 255, 0.22) 63% 65%, transparent 66% 100%),
-    url("/systems/dnd5e/ui/lozenge.svg") no-repeat top center / contain !important;
+    url("../../../systems/dnd5e/ui/lozenge.svg") no-repeat top center / contain !important;
   filter:
     sepia(1)
     saturate(1.05)
@@ -3100,7 +3034,7 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
   height: var(--size);
   padding: 0 !important;
   border: 0 !important;
-  background: transparent url("/systems/dnd5e/ui/inspiration.webp") no-repeat center / contain !important;
+  background: transparent url("../../../systems/dnd5e/ui/inspiration.webp") no-repeat center / contain !important;
   box-shadow: none !important;
 }
 
@@ -4395,11 +4329,6 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
   opacity: 0.96;
 }
 
-.dnd5e2.sheet.actor.character .ability-scores .ability-score::after,
-.window-app.dnd5e2.sheet.actor.character .ability-scores .ability-score::after {
-  animation: spell-ability-motes 5.6s ease-in-out infinite alternate;
-}
-
 /* 0.1.102 - use a cleaner transparent interlaced hexagram for ability scores. */
 .dnd5e2.sheet.actor.character .ability-scores .ability-score::before,
 .window-app.dnd5e2.sheet.actor.character .ability-scores .ability-score::before {
@@ -4868,26 +4797,26 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
 .dnd5e2.sheet.actor.npc .sheet-header .legendary .legact .pip,
 .window-app.dnd5e2.sheet.actor.npc .sheet-header .legendary .legact .pip,
 .application.dnd5e2.sheet.actor.npc .sheet-header .legendary .legact .pip {
-  background: transparent url("/systems/dnd5e/ui/legact-inactive.webp") center / contain no-repeat !important;
+  background: transparent url("../../../systems/dnd5e/ui/legact-inactive.webp") center / contain no-repeat !important;
 }
 
 .dnd5e2.sheet.actor.npc .sheet-header .legendary .legact .pip.filled,
 .window-app.dnd5e2.sheet.actor.npc .sheet-header .legendary .legact .pip.filled,
 .application.dnd5e2.sheet.actor.npc .sheet-header .legendary .legact .pip.filled {
-  background-image: url("/systems/dnd5e/ui/legact-active.webp") !important;
+  background-image: url("../../../systems/dnd5e/ui/legact-active.webp") !important;
   filter: none !important;
 }
 
 .dnd5e2.sheet.actor.npc .sheet-header .legendary .legres .pip,
 .window-app.dnd5e2.sheet.actor.npc .sheet-header .legendary .legres .pip,
 .application.dnd5e2.sheet.actor.npc .sheet-header .legendary .legres .pip {
-  background: transparent url("/systems/dnd5e/ui/legres-inactive.webp") center / contain no-repeat !important;
+  background: transparent url("../../../systems/dnd5e/ui/legres-inactive.webp") center / contain no-repeat !important;
 }
 
 .dnd5e2.sheet.actor.npc .sheet-header .legendary .legres .pip.filled,
 .window-app.dnd5e2.sheet.actor.npc .sheet-header .legendary .legres .pip.filled,
 .application.dnd5e2.sheet.actor.npc .sheet-header .legendary .legres .pip.filled {
-  background-image: url("/systems/dnd5e/ui/legres-active.webp") !important;
+  background-image: url("../../../systems/dnd5e/ui/legres-active.webp") !important;
   filter: none !important;
 }
 
