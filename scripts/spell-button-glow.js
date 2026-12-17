@@ -539,7 +539,8 @@ const SPELL_BUTTON_SELECTOR = [
   ".control-tool",
   ".scene-control",
   ".playlist-control",
-  ".tabs .item"
+  ".tabs .item",
+  "#always-hp .alwayshp-btn"
 ].join(",");
 const castingTimers = new WeakMap();
 

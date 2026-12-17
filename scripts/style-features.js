@@ -2,7 +2,7 @@ const UI_BUTTONS_SPELL_GLOW_MODULE_ID = "ui-buttons-spell-glow";
 const UNSTYLED_SHEET_CLASS = "spell-glow-unstyled-sheet";
 const UNSTYLED_SHEET_SELECTOR = `.${UNSTYLED_SHEET_CLASS}, .spell-glow-external-application, .spell-glow-feature-disabled, `
   + '#simple-quest, [id^="simple-quest-"], #sq-timeline, .simple-quest-journal-page, .simple-quest-dialog, '
-  + ".simple-quest-welcome-screen, .simple-quest-map-image, .simple-quest-modal, .chat-message:has(.simple-quest-message), "
+  + ".simple-quest-welcome-screen, .simple-quest-map-image, .simple-quest-modal, .spell-glow-quest-message, "
   + ".spell-glow-character-sheets .sheet.actor.character:not(.spell-glow-character-sheet)";
 
 function visitSpellGlowElements(root, selector, visit) {
@@ -79,7 +79,13 @@ const SpellGlowStyles = (() => {
   }
 
   function markSurfaces(root) {
-    visitSpellGlowElements(root, surfaceSelector, markSurface);
+    // A :has() scope boundary on every chat message makes even a timestamp
+    // text update invalidate its entire card. Mark only actual quest messages.
+    visitSpellGlowElements(root, `${surfaceSelector}, .simple-quest-message`, element => {
+      if (element.classList.contains("simple-quest-message")) {
+        element.closest(".chat-message")?.classList.add("spell-glow-quest-message");
+      } else markSurface(element);
+    });
   }
 
   function isSupportedTemplate(template) {
@@ -87,7 +93,7 @@ const SpellGlowStyles = (() => {
     return path.startsWith("templates/")
       || path.startsWith("systems/dnd5e/")
       || path.startsWith(`modules/${UI_BUTTONS_SPELL_GLOW_MODULE_ID}/`)
-      || path === "modules/always-hp/templates/alwayshp.html";
+      || path.startsWith("modules/always-hp/templates/");
   }
 
   function applicationTemplates(app) {
@@ -219,6 +225,77 @@ const SpellGlowStyles = (() => {
     document.documentElement.classList.toggle("spell-glow-custom-font", enabled);
   }
 
+  // Use the measured height of each history entry. Guessed heights break Foundry's
+  // scroll-to-bottom and the scroll anchor when loading older messages.
+  const chatLogs = new WeakMap();
+  function watchChatLog(app) {
+    if (!app || !active.ui || !CSS.supports("content-visibility", "auto") ||
+      !CSS.supports("contain-intrinsic-block-size", "auto 1px")) return;
+    const root = app.element instanceof Element ? app.element : app.element?.[0];
+    const log = root?.querySelector(".chat-scroll > .chat-log");
+    const previous = chatLogs.get(app);
+    if (previous?.log === log) return;
+    previous?.disconnect();
+    if (!log || !isStyled(log)) return;
+
+    // Only measure once, when a card leaves the vicinity of the viewport.
+    // contentRect is in unscaled CSS pixels and excludes padding and borders.
+    const sizes = new ResizeObserver(entries => {
+      for (const { target, contentRect } of entries) {
+        if (contentRect.height <= 0) continue;
+        sizes.unobserve(target);
+        if (target.parentElement !== log || !isStyled(target)) continue;
+        target.style.setProperty("--spell-chat-height", `${contentRect.height}px`);
+        target.classList.add("spell-glow-offscreen");
+      }
+    });
+    function restore(message) {
+      sizes.unobserve(message);
+      if (!message.classList.contains("spell-glow-offscreen")) return;
+      message.classList.remove("spell-glow-offscreen");
+      message.style.removeProperty("--spell-chat-height");
+    }
+
+    // Restore the ordinary layout before a card, its controls or its menus enter view.
+    const visibility = new IntersectionObserver(entries => {
+      for (const { target, isIntersecting } of entries) {
+        if (target.parentElement !== log) continue;
+        if (isIntersecting) restore(target);
+        else sizes.observe(target);
+      }
+    }, { root: log.parentElement, rootMargin: "600px 0px" });
+
+    function watch(message) {
+      if (!message.matches?.(".chat-message")) return;
+      restore(message);
+      visibility.observe(message);
+    }
+    const changes = new MutationObserver(records => {
+      for (const { addedNodes, removedNodes } of records) {
+        for (const node of removedNodes) {
+          if (!(node instanceof Element)) continue;
+          visibility.unobserve(node);
+          restore(node);
+        }
+        for (const node of addedNodes) watch(node);
+      }
+    });
+    changes.observe(log, { childList: true });
+    for (const message of log.children) watch(message);
+    function disconnect() {
+      changes.disconnect();
+      sizes.disconnect();
+      visibility.disconnect();
+      for (const message of log.children) restore(message);
+      chatLogs.delete(app);
+    }
+    chatLogs.set(app, { log, disconnect });
+  }
+
+  // Wait for the application render hooks to classify sidebar popouts.
+  Hooks.on("renderChatLog", app => queueMicrotask(() => watchChatLog(app)));
+  Hooks.on("closeChatLog", app => chatLogs.get(app)?.disconnect());
+
   Hooks.once("init", () => {
     game.settings.register(UI_BUTTONS_SPELL_GLOW_MODULE_ID, customFontSetting, {
       name: "使用风格化字体",
@@ -241,7 +318,12 @@ const SpellGlowStyles = (() => {
     markSurfaces(document.body);
     // Classify newly opened windows before their controls or refraction effects are initialized.
     new MutationObserver(records => {
-      for (const { addedNodes } of records) for (const node of addedNodes) markSurfaces(node);
+      for (const { addedNodes, removedNodes, target } of records) {
+        for (const node of addedNodes) markSurfaces(node);
+        if (!removedNodes.length) continue;
+        const quest = target.closest?.(".spell-glow-quest-message");
+        if (quest && !quest.querySelector(".simple-quest-message")) quest.classList.remove("spell-glow-quest-message");
+      }
     }).observe(document.body, { childList: true, subtree: true });
   });
 
@@ -253,15 +335,21 @@ const SpellGlowStyles = (() => {
   Hooks.on("preRenderApplicationV2", (app, _context, options) => {
     if (!options.isFirstRender) return;
     const classes = app.options.classes;
-    if (app.hasFrame && supportsApplication(app, applicationTemplates(app))) {
+    const supported = app.hasFrame && supportsApplication(app, applicationTemplates(app));
+    if (supported) {
       classes.push("spell-glow-surface", "spell-glow-framed-window");
     }
     const feature = featureForApp(app);
-    if (!feature) return;
-    classes.push(`spell-glow-feature-${feature}`);
-    if (!active[feature] && !classes.includes("spell-glow-feature-disabled")) classes.push("spell-glow-feature-disabled");
+    if (feature) classes.push(`spell-glow-feature-${feature}`);
+    const effectiveFeature = feature ?? (supported && !classes.includes("sidebar-popout") ? "windows" : null);
+    if (effectiveFeature && !active[effectiveFeature] && !classes.includes("spell-glow-feature-disabled")) {
+      classes.push("spell-glow-feature-disabled");
+    }
   });
-  Hooks.once("ready", () => markSurfaces(document.body));
+  Hooks.once("ready", () => {
+    markSurfaces(document.body);
+    watchChatLog(ui.chat);
+  });
 
   return Object.freeze({ enabled: feature => active[feature] === true, isStyled, sheetClasses });
 })();

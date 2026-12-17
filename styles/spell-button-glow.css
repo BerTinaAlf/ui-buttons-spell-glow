@@ -26,7 +26,7 @@
   .simple-quest-welcome-screen,
   .simple-quest-map-image,
   .simple-quest-modal,
-  .chat-message:has(.simple-quest-message),
+  .spell-glow-quest-message,
   :scope.spell-glow-character-sheets .sheet.actor.character:not(.spell-glow-character-sheet)
 ) {
 
@@ -538,6 +538,13 @@
   max-width: 100% !important;
   padding-left: 0 !important;
   margin-left: 0 !important;
+}
+
+/* Only measured, distant history entries can skip rendering. Keep new cards,
+   notifications and nearby messages in the normal layout. */
+.chat-scroll > .chat-log > .chat-message.spell-glow-offscreen:not(:focus-within) {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto var(--spell-chat-height);
 }
 
 #sidebar-content #chat .chat-scroll::-webkit-scrollbar,
@@ -2001,6 +2008,9 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
 .dnd5e2.sheet.item .tab.description.editing {
   background-color: rgb(var(--spell-card-rgb) / 0.88) !important;
 }
+
+/* Sheet and window rules need not match the contents of the chat history. */
+@scope (:scope) to (.chat-log) {
 
 /* Use a rounded border for list groups and item descriptions. */
 .dnd5e2.sheet.item .item-descriptions > .description.card,
@@ -5321,6 +5331,8 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
   padding-block: 8px !important;
 }
 
+}
+
 /* 0.2.3 - keep glass-panel form controls readable over map artwork. */
 :is(.app, .application, .window-app, .dialog, .sheet, .sidebar-popout) :is(
   button,
@@ -6569,6 +6581,536 @@ dialog.application.menu-dialog.prosemirror:has(color-picker) :is(button, .button
       border-bottom-right-radius: inherit;
     }
   }
+}
+
+/* Always HP compact floating HUD adaptation. */
+#always-hp.spell-glow-framed-window {
+  --spell-card-radius: 13px;
+  --spell-card-tint: rgba(26, 30, 48, 0.76);
+  --spell-card-shadow:
+    0 10px 26px rgba(4, 7, 18, 0.34),
+    0 0 18px rgba(98, 214, 255, 0.08),
+    0 0 24px rgba(177, 96, 255, 0.06);
+}
+
+#always-hp.spell-glow-framed-window:hover {
+  border-color: rgba(214, 234, 255, 0.56) !important;
+}
+
+#always-hp.minimized {
+  min-width: 190px;
+}
+
+#always-hp > .window-header {
+  position: relative !important;
+  z-index: 3;
+  flex: 0 0 auto !important;
+  display: flex !important;
+  flex-flow: row nowrap !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 0.45rem !important;
+  min-height: 36px !important;
+  height: auto !important;
+  padding: 5px 10px 12px !important;
+  overflow: visible !important;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(12, 16, 32, 0.16)) !important;
+  border-bottom: 0 !important;
+  border-image: none !important;
+  box-shadow: none !important;
+}
+
+#always-hp:not(.minimized) > .window-header {
+  border-bottom-left-radius: 0 !important;
+  border-bottom-right-radius: 0 !important;
+}
+
+#always-hp > .window-header:has(> .resource:is([style*="display: none"], [style*="display:none"])) {
+  min-height: 29px !important;
+  padding-bottom: 6px !important;
+}
+
+#always-hp:not(.minimized) > .window-header:has(> .resource:is([style*="display: none"], [style*="display:none"]))::after {
+  content: "";
+  position: absolute;
+  inset: auto 10px 0 10px;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(140, 214, 255, 0.28) 16%,
+    rgba(184, 132, 255, 0.26) 50%,
+    rgba(140, 214, 255, 0.28) 84%,
+    transparent
+  );
+}
+
+#always-hp.minimized > .window-header {
+  border-bottom-left-radius: inherit;
+  border-bottom-right-radius: inherit;
+  border-bottom: 0 !important;
+}
+
+#always-hp.minimized > .window-header:not(:has(> .resource:is([style*="display: none"], [style*="display:none"]))) {
+  padding-bottom: 14px !important;
+}
+
+#always-hp > .window-header > .character-name,
+#always-hp > .window-header > .character-name.single {
+  flex: 1 1 auto !important;
+  display: block !important;
+  width: auto !important;
+  min-width: 0 !important;
+  height: auto !important;
+  min-height: 1.25em !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  font-size: 13.5px !important;
+  font-weight: 600;
+  line-height: 1.25 !important;
+  letter-spacing: 0.01em;
+  color: #f4f1ff !important;
+  text-shadow:
+    0 1px 2px rgba(3, 5, 14, 0.88),
+    0 0 8px rgba(98, 214, 255, 0.22);
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+
+#always-hp > .window-header > .character-name .count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 17px;
+  margin-left: 4px;
+  padding: 0 6px;
+  border: 1px solid rgba(184, 210, 255, 0.34);
+  border-radius: 999px;
+  background:
+    linear-gradient(135deg, rgba(98, 214, 255, 0.22), rgba(177, 96, 255, 0.2)) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 0 8px rgba(98, 214, 255, 0.16);
+  color: #f7fbff !important;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  vertical-align: middle;
+}
+
+#always-hp > .window-header > .token-stats,
+#always-hp.minimized > .window-header > .token-stats {
+  flex: 0 0 auto !important;
+  display: inline-flex !important;
+  flex-flow: row nowrap !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 4px !important;
+  width: auto !important;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+#always-hp > .window-header > .token-stats:empty,
+#always-hp > .window-header > .token-stats:not(:has(> .stat:not(:empty))) {
+  display: none !important;
+}
+
+#always-hp > .window-header > .token-stats > .stat {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 18px;
+  padding: 0 6px;
+  border: 1px solid rgba(238, 246, 255, 0.28);
+  border-radius: 999px;
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.18), rgba(8, 10, 22, 0.24));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 1px 4px rgba(3, 5, 14, 0.45);
+  color: #f8fbff !important;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1;
+  text-shadow: 0 1px 2px rgba(2, 4, 12, 0.9);
+}
+
+#always-hp > .window-header > .token-stats > .stat:empty {
+  display: none !important;
+}
+
+#always-hp > .window-header > .token-stats > .stat.temp {
+  border-color: rgba(132, 226, 255, 0.48);
+  background-color: rgba(30, 138, 186, 0.72) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.26),
+    0 0 8px rgba(98, 214, 255, 0.24);
+}
+
+#always-hp > .window-header > .resource {
+  position: absolute !important;
+  inset: auto 10px 2px 10px !important;
+  width: auto !important;
+  height: 9px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 1px solid rgba(196, 220, 255, 0.28) !important;
+  border-radius: 999px !important;
+  background:
+    linear-gradient(180deg, rgba(8, 11, 24, 0.74), rgba(24, 28, 50, 0.52)) !important;
+  box-shadow:
+    inset 0 1px 2px rgba(2, 4, 12, 0.78),
+    0 1px 0 rgba(238, 246, 255, 0.1) !important;
+  overflow: visible !important;
+}
+
+#always-hp.minimized > .window-header > .resource {
+  bottom: 4px !important;
+}
+
+#always-hp > .window-header > .resource > .bar {
+  height: 100% !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0.04) 54%, rgba(4, 10, 22, 0.26)),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.1), transparent 68%) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.36),
+    0 0 8px rgba(120, 232, 196, 0.22) !important;
+  transition:
+    width 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 200ms ease;
+}
+
+#always-hp > .window-header > .resource > .temp-bar {
+  position: absolute !important;
+  top: 1px !important;
+  left: 1px !important;
+  height: 3.5px !important;
+  max-width: calc(100% - 2px) !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background:
+    linear-gradient(90deg, rgba(98, 214, 255, 0.96), rgba(190, 244, 255, 0.92)) !important;
+  box-shadow: 0 0 6px rgba(98, 214, 255, 0.65) !important;
+  transition: width 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#always-hp > .window-header > .resource > .bar-change {
+  position: absolute !important;
+  top: 12px !important;
+  left: 50% !important;
+  z-index: 6;
+  width: auto !important;
+  min-width: 64px;
+  margin: 0 !important;
+  padding: 2px 8px !important;
+  transform: translateX(-50%);
+  border: 1px solid rgba(184, 210, 255, 0.38) !important;
+  border-radius: 7px !important;
+  background:
+    linear-gradient(180deg, rgba(24, 29, 52, 0.94), rgba(12, 15, 30, 0.96)) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(238, 246, 255, 0.16),
+    0 4px 12px rgba(3, 5, 14, 0.55),
+    0 0 10px rgba(98, 214, 255, 0.22) !important;
+  color: #f7fbff !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  line-height: 1.3 !important;
+  text-shadow:
+    0 1px 2px rgba(2, 4, 12, 0.9),
+    0 0 6px rgba(98, 214, 255, 0.3);
+  pointer-events: none !important;
+}
+
+#always-hp > .window-header > .resource > .bar-change:empty {
+  display: none !important;
+}
+
+#always-hp > .window-header > .resource:hover > .bar-change:not(:empty) {
+  display: inline-block !important;
+}
+
+#always-hp:not(:is(.minimized, .minimizing, .maximizing)) > .window-content {
+  margin: 0 !important;
+  padding: 5px 6px 8px !important;
+  border: 0 !important;
+  border-radius: 0 0 var(--spell-card-radius, 13px) var(--spell-card-radius, 13px) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+}
+
+#always-hp .alwayshp-content {
+  flex: none !important;
+  display: flex !important;
+  flex-flow: row nowrap !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px !important;
+  width: 100% !important;
+  min-height: 26px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+#always-hp .alwayshp-btn {
+  --spell-button-glow: 1;
+  position: relative;
+  isolation: isolate;
+  flex: 0 0 28px;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 28px !important;
+  height: 26px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border-radius: 7px !important;
+  line-height: 1 !important;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    transform 150ms ease,
+    border-color 170ms ease,
+    box-shadow 170ms ease,
+    background-color 170ms ease,
+    filter 170ms ease;
+}
+
+#always-hp #alwayshp-btn-fullheal,
+#always-hp #alwayshp-btn-fullheal i,
+#always-hp .alwayshp-btn i {
+  margin: 0 !important;
+  padding: 0 !important;
+  font-size: 13px;
+  line-height: 1 !important;
+  transition:
+    color 160ms ease,
+    filter 170ms ease,
+    transform 150ms ease;
+}
+
+#always-hp .alwayshp-btn.bad-ones {
+  border: 1px solid color-mix(in srgb, var(--ahp-hurt-dark, #ff3b5c) 58%, rgba(255, 198, 210, 0.36)) !important;
+  background:
+    radial-gradient(circle at 50% 22%, color-mix(in srgb, var(--ahp-hurt-light, #ff6400) 24%, transparent), transparent 72%),
+    linear-gradient(180deg, rgba(56, 20, 34, 0.66), rgba(24, 10, 19, 0.78)) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 224, 230, 0.18),
+    0 2px 6px rgba(4, 6, 16, 0.38),
+    0 0 9px color-mix(in srgb, var(--ahp-hurt-light, #ff6400) 32%, transparent) !important;
+}
+
+#always-hp .alwayshp-btn.bad-ones i {
+  color: color-mix(in srgb, var(--ahp-hurt-dark, #ff3b5c) 72%, #ffd8e0) !important;
+  filter:
+    drop-shadow(0 1px 2px rgba(4, 6, 16, 0.88))
+    drop-shadow(0 0 6px color-mix(in srgb, var(--ahp-hurt-dark, #ff3b5c) 56%, transparent));
+}
+
+#always-hp .alwayshp-btn.bad-ones:is(:hover, :focus-visible) {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--ahp-hurt-dark, #ff3b5c) 76%, #ffe4ea) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 236, 240, 0.28),
+    0 3px 8px rgba(4, 6, 16, 0.44),
+    0 0 12px color-mix(in srgb, var(--ahp-hurt-light, #ff6400) 52%, transparent),
+    0 0 18px color-mix(in srgb, var(--ahp-hurt-dark, #ff3b5c) 32%, transparent) !important;
+}
+
+#always-hp .alwayshp-btn.bad-ones:is(:hover, :focus-visible, .spell-casting) i {
+  color: #fff2f5 !important;
+  filter:
+    drop-shadow(0 0 4px color-mix(in srgb, var(--ahp-hurt-light, #ff6400) 82%, #ffffff))
+    drop-shadow(0 0 9px color-mix(in srgb, var(--ahp-hurt-dark, #ff3b5c) 76%, transparent));
+}
+
+#always-hp .alwayshp-btn.good-ones {
+  border: 1px solid color-mix(in srgb, var(--ahp-heal-dark, #4dd0e1) 60%, rgba(210, 244, 255, 0.38)) !important;
+  background:
+    radial-gradient(circle at 50% 22%, color-mix(in srgb, var(--ahp-heal-dark, #4dd0e1) 24%, transparent), transparent 72%),
+    linear-gradient(180deg, rgba(18, 46, 66, 0.66), rgba(10, 22, 38, 0.78)) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(226, 250, 255, 0.2),
+    0 2px 6px rgba(4, 6, 16, 0.38),
+    0 0 9px color-mix(in srgb, var(--ahp-heal-dark, #4dd0e1) 34%, transparent) !important;
+}
+
+#always-hp .alwayshp-btn.good-ones i {
+  color: color-mix(in srgb, var(--ahp-heal-dark, #4dd0e1) 74%, #e6fcff) !important;
+  filter:
+    drop-shadow(0 1px 2px rgba(4, 6, 16, 0.88))
+    drop-shadow(0 0 6px color-mix(in srgb, var(--ahp-heal-dark, #4dd0e1) 58%, transparent));
+}
+
+#always-hp .alwayshp-btn.good-ones:is(:hover, :focus-visible) {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--ahp-heal-dark, #4dd0e1) 80%, #eaffff) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(238, 253, 255, 0.3),
+    0 3px 8px rgba(4, 6, 16, 0.44),
+    0 0 12px color-mix(in srgb, var(--ahp-heal-dark, #4dd0e1) 54%, transparent),
+    0 0 18px rgba(177, 96, 255, 0.24) !important;
+}
+
+#always-hp .alwayshp-btn.good-ones:is(:hover, :focus-visible, .spell-casting) i {
+  color: #f4feff !important;
+  filter:
+    drop-shadow(0 0 4px color-mix(in srgb, var(--ahp-heal-dark, #4dd0e1) 86%, #ffffff))
+    drop-shadow(0 0 9px rgba(98, 214, 255, 0.72));
+}
+
+#always-hp .alwayshp-btn:active {
+  transform: translateY(0) scale(0.95);
+}
+
+#always-hp .alwayshp-btn.spell-casting {
+  animation: spell-icon-flash 520ms ease-out;
+}
+
+#always-hp #alwayshp-hp {
+  flex: 0 1 68px !important;
+  width: 68px !important;
+  min-width: 52px !important;
+  height: 26px !important;
+  min-height: 26px !important;
+  margin: 0 !important;
+  padding: 0 6px !important;
+  border: 1px solid rgba(184, 210, 255, 0.3) !important;
+  border-radius: 7px !important;
+  background:
+    linear-gradient(180deg, rgba(11, 14, 28, 0.76), rgba(22, 26, 46, 0.62)) !important;
+  box-shadow:
+    inset 0 1px 3px rgba(2, 4, 12, 0.72),
+    inset 0 0 8px rgba(98, 214, 255, 0.05),
+    0 1px 0 rgba(238, 246, 255, 0.08) !important;
+  color: #f7fbff !important;
+  -webkit-text-fill-color: #f7fbff !important;
+  font-size: 15px !important;
+  font-weight: 700 !important;
+  line-height: 24px !important;
+  text-align: center !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  transition:
+    border-color 170ms ease,
+    box-shadow 170ms ease;
+}
+
+#always-hp #alwayshp-hp:is(:focus, :focus-visible) {
+  outline: none !important;
+  border-color: rgba(132, 220, 255, 0.72) !important;
+  box-shadow:
+    inset 0 1px 3px rgba(2, 4, 12, 0.72),
+    0 0 10px rgba(98, 214, 255, 0.3),
+    0 0 16px rgba(177, 96, 255, 0.18) !important;
+}
+
+#always-hp .death-savingthrow {
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: auto !important;
+  height: 26px;
+  margin: 0;
+  padding: 0 2px;
+  cursor: pointer;
+  user-select: none;
+}
+
+#always-hp .death-savingthrow[style*="inline-block"] {
+  display: inline-flex !important;
+}
+
+#always-hp .death-savingthrow > div {
+  position: relative;
+  flex: 0 0 11px;
+  display: grid !important;
+  place-items: center;
+  width: 11px !important;
+  height: 11px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border-radius: 999px !important;
+  background:
+    radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.14), rgba(10, 13, 26, 0.82)) !important;
+  box-shadow:
+    inset 0 1px 2px rgba(2, 4, 12, 0.84),
+    0 0 4px rgba(4, 6, 16, 0.45) !important;
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    transform 150ms ease;
+}
+
+#always-hp .death-savingthrow.fail > div {
+  border: 1px solid color-mix(in srgb, var(--ahp-hurt-dark, #ff3b5c) 46%, rgba(214, 224, 248, 0.44)) !important;
+}
+
+#always-hp .death-savingthrow.save > div {
+  border: 1px solid color-mix(in srgb, var(--ahp-heal-dark, #4dd0e1) 48%, rgba(214, 224, 248, 0.44)) !important;
+}
+
+#always-hp .death-savingthrow.fail:hover > div:not(.active) {
+  border-color: color-mix(in srgb, var(--ahp-hurt-dark, #ff3b5c) 72%, #ffd8e0) !important;
+  box-shadow:
+    inset 0 1px 2px rgba(2, 4, 12, 0.8),
+    0 0 6px color-mix(in srgb, var(--ahp-hurt-light, #ff6400) 36%, transparent) !important;
+}
+
+#always-hp .death-savingthrow.save:hover > div:not(.active) {
+  border-color: color-mix(in srgb, var(--ahp-heal-dark, #4dd0e1) 74%, #e4fcff) !important;
+  box-shadow:
+    inset 0 1px 2px rgba(2, 4, 12, 0.8),
+    0 0 6px color-mix(in srgb, var(--ahp-heal-dark, #4dd0e1) 38%, transparent) !important;
+}
+
+#always-hp .death-savingthrow > div.active::after {
+  content: "";
+  display: block;
+  width: 4.5px !important;
+  height: 4.5px !important;
+  margin: 0 !important;
+  border-radius: 999px !important;
+}
+
+#always-hp .death-savingthrow.fail > div.active {
+  border-color: color-mix(in srgb, var(--ahp-hurt-dark, #ff3b5c) 84%, #ffe0e6) !important;
+  background:
+    radial-gradient(circle at 36% 32%, #ffe0e6, var(--ahp-hurt-light, #ff6400) 48%, var(--ahp-hurt-dark, #ff0000)) !important;
+  box-shadow:
+    0 0 6px color-mix(in srgb, var(--ahp-hurt-light, #ff6400) 76%, transparent),
+    0 0 11px color-mix(in srgb, var(--ahp-hurt-dark, #ff0000) 46%, transparent) !important;
+}
+
+#always-hp .death-savingthrow.fail > div.active::after {
+  background: rgba(255, 246, 248, 0.92) !important;
+  box-shadow: 0 0 3px rgba(255, 255, 255, 0.85);
+}
+
+#always-hp .death-savingthrow.save > div.active {
+  border-color: color-mix(in srgb, var(--ahp-heal-dark, #4dd0e1) 86%, #eaffff) !important;
+  background:
+    radial-gradient(circle at 36% 32%, #eeffff, var(--ahp-heal-dark, #4dd0e1) 50%, var(--ahp-heal-light, #15838d)) !important;
+  box-shadow:
+    0 0 6px color-mix(in srgb, var(--ahp-heal-dark, #4dd0e1) 78%, transparent),
+    0 0 11px color-mix(in srgb, var(--ahp-heal-light, #15838d) 50%, transparent) !important;
+}
+
+#always-hp .death-savingthrow.save > div.active::after {
+  background: rgba(246, 254, 255, 0.95) !important;
+  box-shadow: 0 0 3px rgba(255, 255, 255, 0.85);
 }
 
 }
