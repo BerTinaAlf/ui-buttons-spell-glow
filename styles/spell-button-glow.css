@@ -12,12 +12,52 @@
   initial-value: 0;
 }
 
+/* Resolve the journal's actual ink, including named colors and nested theme variables. */
+@property --spell-journal-ink {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: transparent;
+}
+
+.spell-glow-surface:is(.journal-entry, .journal-entry-page, .spell-glow-feature-journal)
+  :is(.journal-entry-content, .journal-entry-pages, article.journal-entry-page, .journal-page-content,
+      .journal-page-content > :is(div, section):only-child) {
+  --spell-journal-ink: var(--color-text-primary);
+}
+
+/* Low priority defaults at the edge of the paper. The book retains its own typography. */
+@layer spell-glow-journal {
+  :where(.spell-glow-journal-paper) {
+    color: var(--color-text-primary);
+    font-family: var(--font-body, inherit);
+  }
+
+  :where(.theme-dark .spell-glow-journal-paper) {
+    --color-text-emphatic: var(--color-text-dark-primary, #191813);
+    --color-text-secondary: var(--color-dark-3, #444);
+    --dnd5e-color-table-row-even: var(--dnd5e-color-parchment);
+    --dnd5e-color-table-row-odd: var(--dnd5e-color-card);
+    --table-background-color: transparent;
+    --table-row-color-even: rgba(0, 0, 0, 0.08);
+    --table-row-color-odd: transparent;
+  }
+
+  :where(.spell-glow-journal-contrast) {
+    color: var(--color-text-dark-primary, #191813);
+  }
+
+  :where(.spell-glow-journal-contrast :is(.journal-header, h3, h4)) {
+    --color-text-primary: var(--color-text-dark-primary, #191813);
+  }
+}
+
 /* Sheets and module windows with their own visual styles are outside the module's scope. */
 @scope (:root.spell-glow-any-enabled) to (
   body > :not(#interface, #ui, #ui-middle, .spell-glow-surface, .spell-cast-mist-burst),
   .spell-glow-feature-disabled,
   .spell-glow-unstyled-sheet,
   .spell-glow-external-application,
+  .spell-glow-journal-paper,
   #simple-quest,
   [id^="simple-quest-"],
   #sq-timeline,

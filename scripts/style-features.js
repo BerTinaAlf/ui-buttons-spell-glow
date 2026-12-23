@@ -3,6 +3,7 @@ const UNSTYLED_SHEET_CLASS = "spell-glow-unstyled-sheet";
 const UNSTYLED_SHEET_SELECTOR = `.${UNSTYLED_SHEET_CLASS}, .spell-glow-external-application, .spell-glow-feature-disabled, `
   + '#simple-quest, [id^="simple-quest-"], #sq-timeline, .simple-quest-journal-page, .simple-quest-dialog, '
   + ".simple-quest-welcome-screen, .simple-quest-map-image, .simple-quest-modal, .spell-glow-quest-message, "
+  + ".spell-glow-journal-paper, "
   + ".spell-glow-character-sheets .sheet.actor.character:not(.spell-glow-character-sheet)";
 
 function visitSpellGlowElements(root, selector, visit) {
@@ -71,11 +72,62 @@ const SpellGlowStyles = (() => {
     element.classList.add("spell-glow-surface");
     element.classList.toggle("spell-glow-framed-window", framed);
     element.classList.toggle("spell-glow-feature-disabled", !active[feature]);
+    if (feature === "journal") {
+      if (!framed || !isStyled(element)) return;
+      // Keep the dark default for ordinary journals, but respect an explicit sheet theme.
+      if (!element.matches(".themed, .theme-light, .theme-dark")) element.classList.add("themed", "theme-dark");
+      scheduleJournalStyles(element);
+      return;
+    }
     if (framed || element.matches("dialog.menu-dialog")) {
       if (!isStyled(element)) return;
       element.classList.remove("theme-light");
       element.classList.add("themed", "theme-dark");
     }
+  }
+
+  // Adventure books often use a stock sheet with a separately styled reading pane.
+  // Only inspect the pane and page boundaries, never individual text or callouts.
+  const pendingJournals = new WeakSet();
+  const readingSurfaces = [
+    ".journal-entry-content", ".journal-entry-pages", "article.journal-entry-page",
+    ".journal-page-content", ".journal-page-content > :is(div, section):only-child"
+  ].join(", ");
+
+  function lightColor(value) {
+    const rgb = value.trim().match(/^rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?\)$/);
+    if (!rgb || Number(rgb[4] ?? 1) < 0.5) return null;
+    return 0.299 * rgb[1] + 0.587 * rgb[2] + 0.114 * rgb[3] > 150;
+  }
+
+  // Embedded pages may refresh without a render of the containing journal.
+  Hooks.on("renderJournalEntryPageSheet", (_app, html) => {
+    if (!active.journal) return;
+    const page = html instanceof Element ? html : html?.[0];
+    const sheet = page?.closest(".journal-entry.spell-glow-framed-window");
+    if (sheet) scheduleJournalStyles(sheet);
+  });
+
+  function scheduleJournalStyles(sheet) {
+    if (pendingJournals.has(sheet)) return;
+    pendingJournals.add(sheet);
+    requestAnimationFrame(() => {
+      pendingJournals.delete(sheet);
+      if (!sheet.isConnected || !isStyled(sheet)) return;
+      const updates = [];
+      for (const node of sheet.querySelectorAll(readingSurfaces)) {
+        const style = getComputedStyle(node);
+        const ink = lightColor(style.getPropertyValue("--spell-journal-ink"));
+        const light = lightColor(style.backgroundColor);
+        // A texture alone is ambiguous. Stock D&D journals also use a dark fabric image.
+        const paper = light === true || (ink === false && style.backgroundImage !== "none");
+        updates.push({ node, paper, fallback: paper && ink !== false });
+      }
+      for (const { node, paper, fallback } of updates) {
+        node.classList.toggle("spell-glow-journal-paper", paper);
+        node.classList.toggle("spell-glow-journal-contrast", fallback);
+      }
+    });
   }
 
   function markSurfaces(root) {
