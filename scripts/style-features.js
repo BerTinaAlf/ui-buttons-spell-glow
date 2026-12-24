@@ -3,7 +3,7 @@ const UNSTYLED_SHEET_CLASS = "spell-glow-unstyled-sheet";
 const UNSTYLED_SHEET_SELECTOR = `.${UNSTYLED_SHEET_CLASS}, .spell-glow-external-application, .spell-glow-feature-disabled, `
   + '#simple-quest, [id^="simple-quest-"], #sq-timeline, .simple-quest-journal-page, .simple-quest-dialog, '
   + ".simple-quest-welcome-screen, .simple-quest-map-image, .simple-quest-modal, .spell-glow-quest-message, "
-  + ".spell-glow-journal-paper, "
+  + ".spell-glow-journal-paper, .metamorphic-custom-buttons, [data-metamorphic-chatable], "
   + ".spell-glow-character-sheets .sheet.actor.character:not(.spell-glow-character-sheet)";
 
 function visitSpellGlowElements(root, selector, visit) {
@@ -38,6 +38,7 @@ const SpellGlowStyles = (() => {
   const framedWindowSelector = ":is(.app, .application, .window-app, .dialog, .sheet, .sidebar-popout):has(> .window-content)";
   const integratedWindowSelector = ".item-piles-app, .item-piles-item-app, .item-piles-trading-sheet, .item-pile-vault";
   const surfaceSelector = `${uiSelector}, ${integratedWindowSelector}`;
+  let scanSelector = `${surfaceSelector}, .simple-quest-message`;
   const sheetClasses = new Set();
   let active = { ...defaults };
 
@@ -130,13 +131,119 @@ const SpellGlowStyles = (() => {
     });
   }
 
+  // Some adventures reuse core templates and style them with their own namespace.
+  // Index only active content packs, once. Do not inspect computed styles on rolls.
+  const importers = new Set();
+  const bookClasses = new Set();
+  let bookSelector = "";
+
+  function indexBookStyles() {
+    const books = new Map();
+    for (const pkg of [game.world, ...(game.modules?.values() ?? [])]) {
+      if (!pkg?.id || !(pkg.styles?.length || pkg.styles?.size)) continue;
+      if (pkg !== game.world && !pkg.active) continue;
+      const packs = Array.from(pkg.packs ?? []);
+      const adventure = pkg === game.world || packs.some(pack => pack.type === "Adventure");
+      if (!adventure && !packs.some(pack => pack.type === "JournalEntry")) continue;
+      const slug = pkg.id.replace(/^(?:pf2e|dnd5e?)[-_]/i, "");
+      // E.g. pf2e-season-of-ghosts uses .seasonofghosts, pbso-adventures uses .pbso.
+      const names = new Set([pkg.id, slug, slug.replace(/[-_]/g, "")]);
+      const initials = slug.split(/[-_]+/).map(word => word[0]).join("").toLowerCase();
+      for (const pack of packs) {
+        const prefix = pack.type === "Adventure" && pack.name?.match(/^([\w-]+)-adventures?$/i);
+        if (prefix) names.add(prefix[1]);
+      }
+      books.set(pkg.id, { names, initials, eligible: adventure, roots: new Set() });
+    }
+    if (!books.size) return;
+
+    const visited = new Set();
+    function inspect(sheet) {
+      if (!sheet || visited.has(sheet) || sheet.disabled) return;
+      visited.add(sheet);
+      const id = sheet.href?.match(/\/(?:modules|worlds)\/([^/]+)\//)?.[1];
+      if (sheet.href && !books.has(id)) return;
+      let rules;
+      try { rules = sheet.cssRules; } catch { return; } // Cross-origin stylesheet.
+      for (const rule of rules) {
+        // Foundry 14 imports module styles into a shared inline stylesheet.
+        if (rule.styleSheet) inspect(rule.styleSheet);
+        else if (id) collect(rule, id);
+      }
+    }
+    function collect(rule, id) {
+      // An exclusion in another module's selector is not a skin for the excluded node.
+      const selector = rule.selectorText?.replace(/:not\([^)]*\)/g, "");
+      if (selector) {
+        const book = books.get(id);
+        // A utility module can ship its manual as a journal without styling any books.
+        if (/\.journal-(?:sheet|entry|page)\b/.test(selector)) {
+          book.eligible = true;
+          // Some books identify their pages only by an ID, e.g. :has(div#tft).
+          const page = selector.match(/:has\((?:div|section|article)?(#[a-z][\w-]{2,})\)/i);
+          if (page) book.names.add(page[1].slice(1));
+        }
+        if (/\.adventure-importer\b/.test(selector) && /\.window-(?:content|header)\b|\.adventure-importer$/.test(selector)) {
+          importers.add(id);
+        }
+        if (selector.includes("data-compendium-id") && selector.includes(id)) {
+          book.eligible = true;
+          book.roots.add(`[data-compendium-id^="${CSS.escape(id)}."]`);
+        }
+        const tokens = selector.replace(/\[[^\]]*\]/g, "").matchAll(/([.#])([a-z][\w-]{2,})/gi);
+        for (const [, kind, name] of tokens) {
+          if (/^(?:app|application|sheet|item|actor|journal|chat|dialog|message|card|window|sidebar|form|theme|dnd5e2?|pf2e)$/i.test(name)) continue;
+          if (/^(?:window|message|editor|dialog|journal-page)-content$|^(?:chat-message|journal-entry|theme-dark|theme-light|adventure-importer)$/.test(name)) continue;
+          if (book.names.has(name) || book.names.has(name.replace(/-wrapper$/, ""))
+            || (id.includes("-") && name.startsWith(`${id}-`))
+            || (book.initials.length >= 4 && name.endsWith(`-${book.initials}`))) book.roots.add(kind + name);
+        }
+      }
+      for (const child of rule.cssRules ?? []) collect(child, id);
+    }
+    for (const sheet of document.styleSheets) inspect(sheet);
+    const roots = new Set();
+    for (const book of books.values()) {
+      if (!book.eligible) continue;
+      for (const root of book.roots) {
+        roots.add(root);
+        if (root.startsWith(".")) bookClasses.add(root.slice(1));
+      }
+    }
+    bookSelector = [...roots].join(", ");
+    if (bookSelector) scanSelector += `, ${bookSelector}`;
+  }
+
+  function hasBookSkin(app, element) {
+    const doc = app.document ?? app.object ?? app.adventure;
+    // Keep sheet and journal frames. Only their embedded content can opt out.
+    if (["Actor", "Item", "JournalEntry", "JournalEntryPage"].includes(doc?.documentName)
+      || element?.matches(".sheet.actor, .sheet.item, .journal-entry, .journal-entry-page")) return false;
+    const classes = app.options?.classes ?? [];
+    if (classes.includes("adventure-importer") || element?.classList.contains("adventure-importer")) {
+      const owner = doc?.pack?.split(".")[0] ?? doc?.compendium?.metadata?.packageName;
+      if (importers.has(owner)) return true;
+    }
+    if (!bookSelector) return false;
+    if (classes.some(cls => bookClasses.has(cls)) || element?.matches(bookSelector)) return true;
+    return element?.querySelector(":scope > .window-content")?.matches(bookSelector);
+  }
+
   function markSurfaces(root) {
     // A :has() scope boundary on every chat message makes even a timestamp
     // text update invalidate its entire card. Mark only actual quest messages.
-    visitSpellGlowElements(root, `${surfaceSelector}, .simple-quest-message`, element => {
+    visitSpellGlowElements(root, scanSelector, element => {
       if (element.classList.contains("simple-quest-message")) {
         element.closest(".chat-message")?.classList.add("spell-glow-quest-message");
-      } else markSurface(element);
+      } else if (!bookSelector || element.matches(surfaceSelector)) {
+        markSurface(element);
+      } else {
+        // Keep the enclosing card, message header, and unrelated controls styled.
+        if (element.parentElement?.closest(".editor-content, .chat-message, .journal-page-content, .dialog-content, "
+          + ".adventure-overview, .sheet.actor, .sheet.item") && !element.closest("[contenteditable], .ProseMirror")) {
+          element.classList.add(UNSTYLED_SHEET_CLASS);
+        }
+      }
     });
   }
 
@@ -155,13 +262,14 @@ const SpellGlowStyles = (() => {
     ].filter(template => typeof template === "string");
   }
 
-  function supportsApplication(app, templates) {
+  function supportsApplication(app, templates, element) {
     if (sheetClasses.has(app.constructor)) return true;
     const title = app.options?.window?.title;
     if (typeof title === "string" && title.startsWith("simple-quest.")) return false;
-    return templates.length
+    const supported = templates.length
       ? templates.every(isSupportedTemplate)
       : app.constructor === foundry.applications.api?.DialogV2;
+    return supported && (!(bookSelector || importers.size) || !hasBookSkin(app, element));
   }
 
   function markApplication(app, html) {
@@ -174,7 +282,7 @@ const SpellGlowStyles = (() => {
     const framed = element.matches(framedWindowSelector);
     const window = framed || element.matches("dialog.menu-dialog");
     const templates = applicationTemplates(app);
-    const supported = supportsApplication(app, templates);
+    const supported = supportsApplication(app, templates, element);
     element.classList.toggle("spell-glow-external-application", !supported && (window || templates.length > 0));
     if (supported) {
       if (window) markSurface(element, framed);
@@ -367,6 +475,7 @@ const SpellGlowStyles = (() => {
     const root = document.documentElement;
     root.classList.toggle("spell-glow-any-enabled", Object.values(active).some(Boolean));
     applyFontPreference(game.settings.get(UI_BUTTONS_SPELL_GLOW_MODULE_ID, customFontSetting));
+    indexBookStyles();
     markSurfaces(document.body);
     // Classify newly opened windows before their controls or refraction effects are initialized.
     new MutationObserver(records => {

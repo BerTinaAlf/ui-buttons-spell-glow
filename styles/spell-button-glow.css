@@ -58,6 +58,8 @@
   .spell-glow-unstyled-sheet,
   .spell-glow-external-application,
   .spell-glow-journal-paper,
+  .metamorphic-custom-buttons,
+  [data-metamorphic-chatable],
   #simple-quest,
   [id^="simple-quest-"],
   #sq-timeline,
