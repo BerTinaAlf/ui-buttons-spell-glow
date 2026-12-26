@@ -576,19 +576,10 @@
       }).catch(() => toggle.querySelector(".spell-switch-canvas")?.remove());
     }
 
-    for (const toggle of document.querySelectorAll(selector)) renderSwitch(toggle);
     new MutationObserver(records => {
-      for (const { target, type, addedNodes } of records) {
-        if (type === "attributes") {
-          switches.get(target)?.view?.invalidate();
-          continue;
-        }
-        for (const node of addedNodes) {
-          if (!(node instanceof HTMLElement)) continue;
-          visitSpellGlowElements(node, selector, renderSwitch);
-        }
-      }
-      if (!records.some(record => record.removedNodes.length)) return;
+      for (const { target } of records) switches.get(target)?.view?.invalidate();
+    }).observe(document.body, { attributes: true, attributeFilter: ["checked"], subtree: true });
+    SpellGlowStyles.watchElements(selector, renderSwitch, () => {
       for (const [toggle, state] of switches) {
         if (toggle.isConnected) continue;
         if (drag?.toggle === toggle) drag = null;
@@ -597,7 +588,7 @@
         state.view?.dispose();
         switches.delete(toggle);
       }
-    }).observe(document.body, { childList: true, attributes: true, attributeFilter: ["checked"], subtree: true });
+    });
   }
 
   function svgElement(name, attributes) {
@@ -615,8 +606,14 @@
     const rest = { w: 132, h: 68 };
     const held = { w: 245, h: 120 };
 
-    const resizeObserver = new ResizeObserver(() => {
-      for (const [input, slider] of sliders) updateGeometry(input, slider);
+    const resizeObserver = new ResizeObserver(entries => {
+      // A resized input can move a sibling without changing the row's dimensions.
+      const resized = new Set(entries.map(({ target }) => sliders.get(target)?.parent ?? target));
+      const updates = [];
+      for (const [input, slider] of sliders) {
+        if (resized.has(slider.parent)) updates.push(readGeometry(input, slider));
+      }
+      applyGeometry(updates);
     });
 
     function getFraction(input) {
@@ -625,26 +622,37 @@
       return span > 0 ? clampUnit((input.valueAsNumber - min) / span) : 0;
     }
 
-    function setProgress(input, slider) {
+    function setProgress(input, slider, resized = false) {
       const fraction = getFraction(input);
+      if (!resized && slider.fraction === fraction) return;
       slider.fraction = fraction;
       input.style.setProperty("--spell-volume-progress", fraction);
       slider.visual.style.setProperty("--spell-volume-progress", fraction);
       slider.view?.invalidate();
     }
 
-    function updateGeometry(input, slider) {
-      const { visual } = slider;
-      slider.width = Math.max(1, input.clientWidth);
-      Object.assign(visual.style, {
-        left: `${input.offsetLeft + input.clientLeft}px`, top: `${input.offsetTop + input.clientTop}px`,
-        width: `${input.clientWidth}px`, height: `${input.clientHeight}px`,
-        display: input.getClientRects().length ? "" : "none"
-      });
-      const reversed = getComputedStyle(input).direction === "rtl";
-      visual.classList.toggle("spell-range-reversed", reversed);
-      visual.classList.toggle("spell-range-disabled", input.matches(inactiveInput));
-      setProgress(input, slider);
+    function readGeometry(input, slider) {
+      return {
+        input, slider, left: input.offsetLeft + input.clientLeft, top: input.offsetTop + input.clientTop,
+        width: input.clientWidth, height: input.clientHeight, visible: !!input.getClientRects().length,
+        reversed: getComputedStyle(input).direction === "rtl", disabled: input.matches(inactiveInput)
+      };
+    }
+
+    // Finish reading the whole batch before changing any overlay's layout.
+    function applyGeometry(updates) {
+      for (const { input, slider, left, top, width, height, visible, reversed, disabled } of updates) {
+        const { visual } = slider;
+        const resized = slider.width !== Math.max(1, width);
+        slider.width = Math.max(1, width);
+        Object.assign(visual.style, {
+          left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px`,
+          display: visible ? "" : "none"
+        });
+        visual.classList.toggle("spell-range-reversed", reversed);
+        visual.classList.toggle("spell-range-disabled", disabled);
+        setProgress(input, slider, resized);
+      }
     }
 
     function renderSlider(input, slider) {
@@ -718,9 +726,9 @@
         && getComputedStyle(input).writingMode.startsWith("horizontal");
     }
 
-    function attachSlider(input, slider) {
+    function attachSlider(input, slider, anchor) {
       const parent = input.parentElement;
-      if (getComputedStyle(parent).position === "static") parent.classList.add("spell-range-anchor");
+      if (anchor) parent.classList.add("spell-range-anchor");
       // Keep native inputs directly inside range-picker and forms, including their number fields and listeners.
       parent.append(slider.visual);
       input.classList.add("spell-glass-range");
@@ -729,11 +737,11 @@
       sliders.set(input, slider);
       resizeObserver.observe(input);
       resizeObserver.observe(parent);
-      updateGeometry(input, slider);
+      // The replacement input needs the progress variable even at the same value.
+      slider.width = 0;
     }
 
-    function styleSlider(input) {
-      if (!input.parentElement || !isHorizontalSlider(input)) return;
+    function styleSlider(input, anchor) {
       const visual = document.createElement("span");
       visual.className = "spell-range-visual";
       visual.setAttribute("aria-hidden", "true");
@@ -748,7 +756,7 @@
       lens.className = "spell-volume-lens";
       lens.setAttribute("aria-hidden", "true");
       visual.append(lens);
-      attachSlider(input, slider);
+      attachSlider(input, slider, anchor);
       renderSlider(input, slider);
     }
 
@@ -759,13 +767,12 @@
       return replacement && !sliders.has(replacement) && isHorizontalSlider(replacement) ? replacement : null;
     }
 
-    function refreshSliders() {
-      for (const [input, slider] of sliders) {
+    function refreshSliders(inputs) {
+      for (const input of inputs) {
+        const slider = sliders.get(input);
+        if (!slider) continue;
         if (input.isConnected && input.matches(selector) && input.parentElement === slider.parent
-          && slider.visual.isConnected && isHorizontalSlider(input)) {
-          updateGeometry(input, slider);
-          continue;
-        }
+          && slider.visual.parentElement === slider.parent && isHorizontalSlider(input)) continue;
         resizeObserver.unobserve(input);
         input.classList.remove("spell-glass-range", "spell-range-rendered");
         input.style.removeProperty("--spell-volume-progress");
@@ -776,22 +783,42 @@
         }
         // Foundry replaces the global volume controls while their release animation is running.
         const replacement = replacementVolumeInput(input, slider);
-        if (replacement) attachSlider(replacement, slider);
-        else {
+        if (replacement) {
+          attachSlider(replacement, slider, getComputedStyle(replacement.parentElement).position === "static");
+          inputs.add(replacement);
+        } else {
           slider.view?.dispose();
           slider.visual.remove();
         }
       }
-      for (const input of document.querySelectorAll(selector)) {
-        if (!sliders.has(input)) styleSlider(input);
+      const additions = [];
+      for (const input of inputs) {
+        if (sliders.has(input) || !input.isConnected || !input.parentElement || !input.matches(selector)
+          || !isHorizontalSlider(input)) continue;
+        additions.push([input, getComputedStyle(input.parentElement).position === "static"]);
       }
+      for (const [input, anchor] of additions) styleSlider(input, anchor);
+      const updates = [];
+      for (const input of inputs) {
+        const slider = sliders.get(input);
+        if (slider) updates.push(readGeometry(input, slider));
+      }
+      applyGeometry(updates);
     }
 
     let frame;
-    function scheduleRefresh() {
+    const pending = new Set();
+    function scheduleRefresh(root) {
+      if (!(root instanceof Element)) return;
+      if (sliders.has(root) || root.matches(selector)) pending.add(root);
+      if (root.firstElementChild) {
+        for (const input of root.querySelectorAll(selector)) pending.add(input);
+      }
+      if (!pending.size) return;
       frame ??= requestAnimationFrame(() => {
         frame = undefined;
-        refreshSliders();
+        refreshSliders(pending);
+        pending.clear();
       });
     }
 
@@ -818,23 +845,29 @@
         const slider = sliders.get(event.target);
         if (slider) setProgress(event.target, slider);
         // range-picker refreshes its range after dispatching changes from its number field.
-        if (event.target.closest?.("range-picker")) scheduleRefresh();
+        const picker = event.target.closest?.("range-picker");
+        if (picker) scheduleRefresh(picker);
       }, true);
     }
-    document.addEventListener("reset", scheduleRefresh, true);
-    const rangeContent = selector + ", .spell-range-visual";
-    const containsRange = (node, query) => node instanceof Element && (node.matches(query) || node.querySelector(query));
+    // form="" can associate controls outside the form. Read values on the next frame.
+    document.addEventListener("reset", event => {
+      for (const input of sliders.keys()) {
+        if (input.form === event.target) scheduleRefresh(input);
+      }
+    }, true);
+    SpellGlowStyles.watchElements(selector, scheduleRefresh, () => {
+      for (const [input, slider] of sliders) {
+        if (!input.isConnected || input.parentElement !== slider.parent || slider.visual.parentElement !== slider.parent) {
+          scheduleRefresh(input);
+        }
+      }
+    });
     new MutationObserver(records => {
-      const affected = records.some(({ type, target, addedNodes, removedNodes }) => {
-        if (type === "attributes") return sliders.has(target) || containsRange(target, selector);
-        return [...addedNodes, ...removedNodes].some(node => containsRange(node, rangeContent));
-      });
-      if (affected) scheduleRefresh();
+      for (const { target } of records) scheduleRefresh(target);
     }).observe(document.body, {
-      childList: true, subtree: true, attributes: true,
+      subtree: true, attributes: true,
       attributeFilter: ["class", "type", "min", "max", "step", "value", "disabled", "readonly", "dir", "orient"]
     });
-    refreshSliders();
   }
 
   // Translate the upstream rounded-box distance and 12th-power rim bend to an SVG displacement map.
@@ -867,7 +900,10 @@
         const distance = (qx > 0 && qy > 0 ? Math.sqrt(qx * qx + qy * qy) : Math.max(qx, qy)) - radius;
         const ratio = Math.max(0, 1 - Math.abs(distance) / depth);
         const coverage = Math.min(1, Math.max(0, (1.5 - distance) / 2));
-        const strength = ratio ** 12 * coverage ** 2 * (3 - 2 * coverage);
+        // The exponent is fixed. Reuse powers instead of calling pow per pixel.
+        const cube = ratio * ratio * ratio;
+        const sixth = cube * cube;
+        const strength = sixth * sixth * (coverage * coverage) * (3 - 2 * coverage);
         const length = Math.max(Math.sqrt(px * px + py * py), 0.0001);
         const index = (y * mapWidth + x) * 4;
         image.data[index] = 127.5 - px / length * strength * redScale;
@@ -1059,16 +1095,11 @@
     Hooks.on("renderApplication", observeRenderedApplication);
     Hooks.on("renderApplicationV2", observeRenderedApplication);
 
-    for (const panel of document.querySelectorAll(panelSelector)) observe(panel);
-    new MutationObserver(records => {
-      for (const { addedNodes, target } of records) {
-        for (const node of addedNodes) {
-          if (!(node instanceof HTMLElement)) continue;
-          visitSpellGlowElements(node, panelSelector, observe);
-          if (node.matches(".window-content") && target instanceof HTMLElement && target.matches(panelSelector)) observe(target);
-        }
-      }
-      if (!records.some(record => record.removedNodes.length)) return;
+    SpellGlowStyles.watchElements(`${panelSelector}, .window-content`, node => {
+      // Some applications insert the frame before its content.
+      const panel = node.matches(".window-content") ? node.parentElement : node;
+      if (panel?.matches(panelSelector)) observe(panel);
+    }, () => {
       for (const [panel, card] of panels) {
         if (panel.isConnected && panel.ownerDocument === document) continue;
         window.clearTimeout(card.timer);
@@ -1079,7 +1110,7 @@
         panel.style.removeProperty(filterProperty);
         panels.delete(panel);
       }
-    }).observe(document.body, { childList: true, subtree: true });
+    });
 
     window.addEventListener("resize", () => {
       for (const [panel, card] of panels) scheduleRefresh(panel, card);
@@ -1184,6 +1215,79 @@
     for (const app of foundry.applications.instances?.values() ?? []) install(app);
   }
 
+  // Pause only animations on sheets behind the active window, keeping the glass frame live.
+  function pauseBackgroundSheetAnimations() {
+    const sheets = document.getElementsByClassName("spell-glow-character-sheet");
+    const frames = ".application, .window-app, .cat.cat-medkit";
+    const headers = ":is(.application, .window-app) > .window-header, .cat.cat-medkit > header";
+    const affected = [];
+    let foreground, press, idle;
+
+    function restore() {
+      window.clearTimeout(idle);
+      for (const sheet of affected) {
+        sheet.classList.remove("spell-glow-behind-window");
+      }
+      affected.length = 0;
+      foreground = undefined;
+    }
+
+    // CAT uses Draggable without pointer capture. Remember the handle on every
+    // press so even a first move outside the header can start a fresh drag.
+    function onPress(event) {
+      if (event.button !== 0 || !event.isPrimary || !(event.target instanceof Element)) return;
+      if (press) restore();
+      press = undefined;
+      const header = event.target.closest(headers);
+      if (!header || !sheets.length || header.parentElement.classList.contains("spell-glow-character-sheet")
+        || event.target.closest(".header-control, button, a, input, select, textarea, [data-action], slide-toggle")) return;
+      press = { frame: header.parentElement, pointerId: event.pointerId, moving: false };
+    }
+
+    function onActivity(event) {
+      if (!(event.target instanceof Element)) return;
+      const move = press && event.type === "pointermove" && press.pointerId === event.pointerId;
+      if (move && !(event.buttons & 1)) return release(event);
+      if (press?.moving) return;
+
+      // Foundry brings the window to the front on pointerdown, after hover.
+      if (move || !foreground?.contains(event.target)) {
+        if (foreground) restore();
+        const frame = move ? press.frame : event.target.closest(frames);
+        const z = Number(frame?.style.zIndex);
+        if (!z || frame.classList.contains("spell-glow-character-sheet") || !sheets.length
+          || !frame.querySelector(":scope > .window-header, :scope.cat-medkit > header")) return;
+        foreground = frame;
+        for (const sheet of sheets) {
+          if (!sheet.style.zIndex || Number(sheet.style.zIndex) >= z || sheet.matches(".minimized, .minimizing")
+            || !SpellGlowStyles.isStyled(sheet)) continue;
+          sheet.classList.add("spell-glow-behind-window");
+          affected.push(sheet);
+        }
+      }
+
+      if (move) press.moving = true;
+      else {
+        window.clearTimeout(idle);
+        idle = window.setTimeout(restore, 250);
+      }
+    }
+
+    function release(event) {
+      if (event.type !== "blur" && event.pointerId !== press?.pointerId) return;
+      if (event.type === "lostpointercapture" && (event.buttons & 1)) return;
+      press = undefined;
+      restore();
+    }
+
+    document.addEventListener("pointerdown", onPress, true);
+    for (const type of ["pointermove", "scroll"]) {
+      document.addEventListener(type, onActivity, { capture: true, passive: true });
+    }
+    onPointerRelease(release);
+    window.addEventListener("lostpointercapture", release, true);
+  }
+
   function pauseCharacterAnimationsDuringItemDrag() {
     const draggingClass = "spell-glow-item-dragging";
     let sheet;
@@ -1228,6 +1332,7 @@
     enableHotbar();
     if (SpellGlowStyles.enabled("character")) {
       enableCharacterWindowCompositorDrag();
+      pauseBackgroundSheetAnimations();
       pauseCharacterAnimationsDuringItemDrag();
     }
     enablePanelRefraction();

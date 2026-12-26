@@ -453,7 +453,7 @@ async function createRuntime() {
     if (mipmapped) gl.generateMipmap(gl.TEXTURE_2D);
     return tex;
   }
-  const views = /* @__PURE__ */ new Set();
+  const views = /* @__PURE__ */ new Map();
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   let raf = 0;
   const wake = () => {
@@ -464,7 +464,7 @@ async function createRuntime() {
     alive = false;
   });
   glCanvas.addEventListener("webglcontextrestored", () => {
-    for (const v of views) {
+    for (const v of views.values()) {
       v.bgTex = v.fgTex = null;
       v.dirty = true;
     }
@@ -475,12 +475,10 @@ async function createRuntime() {
   });
   const io = new IntersectionObserver((entries) => {
     for (const entry of entries) {
-      for (const v of views) {
-        if (v.canvas === entry.target) {
-          v.visible = entry.isIntersecting;
-          if (v.visible) v.dirty = true;
-        }
-      }
+      const v = views.get(entry.target);
+      if (!v) continue;
+      v.visible = entry.isIntersecting;
+      if (v.visible) v.dirty = true;
     }
     wake();
   });
@@ -562,7 +560,7 @@ async function createRuntime() {
   const lift = (e) => {
     if (e.pointerId !== beam.id) return;
     beam.id = -1;
-    for (const v of views) v.light.press = false;
+    for (const v of views.values()) v.light.press = false;
   };
   window.addEventListener("pointerup", lift, { passive: true, capture: true });
   window.addEventListener("pointercancel", lift, { passive: true, capture: true });
@@ -571,7 +569,7 @@ async function createRuntime() {
     const down = e.type === "keydown";
     if (down && (!LIGHT.on || e.repeat)) return;
     const focused = document.activeElement;
-    for (const v of views) {
+    for (const v of views.values()) {
       const host = v.canvas.parentElement;
       const held = down && !!focused && !!host && (host.contains(focused) || focused.contains(host));
       if (held && !v.light.key && !v.light.press) v.light.x = v.light.y = 0;
@@ -584,7 +582,7 @@ async function createRuntime() {
   window.addEventListener(
     "focusout",
     () => {
-      for (const v of views) v.light.key = false;
+      for (const v of views.values()) v.light.key = false;
       wake();
     },
     true
@@ -622,11 +620,28 @@ async function createRuntime() {
     if (changed) for (let i = 0; i < 4; i++) u[i] = next[i];
     return { changed, moving };
   }
-  function aimLight(v, spec) {
+  // Share a trailing update across distant controls so the light settles even
+  // when the last pointer event lands between two samples.
+  const nearDistance = 240;
+  const farInterval = 50;
+  let trailingLight;
+  function aimLight(v, spec, now) {
+    v.lightPending = false;
     const rect = v.canvas.getBoundingClientRect();
     const dx = pointer.x - (rect.left + v.lensX * spec.unit);
     const dy = pointer.y - (rect.top + v.lensY * spec.unit);
     const d = Math.hypot(dx, dy);
+    if (now !== undefined && d > nearDistance && !v.light.press && !v.light.key) {
+      if (now < v.nextLight) {
+        v.lightPending = true;
+        trailingLight ??= setTimeout(() => {
+          trailingLight = undefined;
+          wake();
+        }, v.nextLight - now);
+        return false;
+      }
+      v.nextLight = now + farInterval;
+    }
     const aim = d > 0.5 ? Math.round(Math.atan2(dy, dx) * (360 / Math.PI)) : v.aim;
     const mix = spec.cursorLight ? pointer.mix : 0;
     const same = mix === v.u.lightMix && (mix === 0 || aim === v.aim);
@@ -687,9 +702,8 @@ async function createRuntime() {
     v.ctx.drawImage(glCanvas, 0, 0, v.devW, v.devH, 0, 0, v.devW, v.devH);
     v.onPresent?.();
   }
-  function render(v, refresh) {
+  function render(v, refresh, spec = v.spec()) {
     const t0 = performance.now();
-    const spec = v.spec();
     resizeLayers(v, spec);
     const theme = themeOf(v.canvas);
     const tokens = glassTokens[theme];
@@ -761,7 +775,7 @@ async function createRuntime() {
     const relight = pointer.moved || pointer.mix !== mixBefore;
     pointer.moved = false;
     let running = pointer.mix !== mixTarget;
-    for (const v of views) {
+    for (const v of views.values()) {
       const spec = v.spec();
       const moving = spec.step?.(dt, reducedMotion.matches) ?? false;
       if (moving) running = true;
@@ -771,11 +785,10 @@ async function createRuntime() {
       if (moving || v.dirty || spec.alwaysRender) {
         const refresh = v.dirty;
         v.dirty = false;
-        render(v, refresh);
+        render(v, refresh, spec);
         if (spec.alwaysRender) running = true;
-      } else if (relight && v.devW > 0) {
-        const spec2 = v.spec();
-        if (spec2.cursorLight && aimLight(v, spec2) || lit.changed) present(v);
+      } else if ((relight || v.lightPending) && v.devW > 0) {
+        if (spec.cursorLight && aimLight(v, spec, now) || lit.changed) present(v);
       } else if (lit.changed && v.devW > 0) {
         present(v);
       }
@@ -805,13 +818,15 @@ async function createRuntime() {
         lensX: 0,
         lensY: 0,
         aim: 9999,
+        nextLight: 0,
+        lightPending: false,
         lensHx: 0,
         lensHy: 0,
         light: { glow: { x: 0, v: 0 }, x: 0, y: 0, press: false, key: false },
         renders: 0,
         renderMs: 0
       };
-      views.add(view);
+      views.set(canvas, view);
       io.observe(canvas);
       resizeLayers(view, spec());
       wake();
@@ -823,7 +838,7 @@ async function createRuntime() {
         paint: () => render(view, false),
         stats: () => ({ renders: view.renders, ms: view.renderMs }),
         dispose: () => {
-          views.delete(view);
+          views.delete(canvas);
           io.unobserve(canvas);
           gl.deleteTexture(view.bgTex);
           gl.deleteTexture(view.fgTex);

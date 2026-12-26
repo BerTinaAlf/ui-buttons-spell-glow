@@ -9,6 +9,7 @@ const UNSTYLED_SHEET_SELECTOR = `.${UNSTYLED_SHEET_CLASS}, .spell-glow-external-
 function visitSpellGlowElements(root, selector, visit) {
   if (!(root instanceof Element)) return;
   if (root.matches(selector)) visit(root);
+  if (!root.firstElementChild) return;
   for (const element of root.querySelectorAll(selector)) visit(element);
 }
 
@@ -229,20 +230,33 @@ const SpellGlowStyles = (() => {
     return element?.querySelector(":scope > .window-content")?.matches(bookSelector);
   }
 
+  // Classify surfaces first, then discover controls and glass panels in the
+  // same tree walk. Attribute-only changes stay local to each feature.
+  const watchers = [];
+  let combinedSelector;
+  function watchElements(selector, add, prune) {
+    watchers.push({ selector, add, prune });
+    combinedSelector += `, ${selector}`;
+    for (const element of document.querySelectorAll(selector)) add(element);
+  }
+
   function markSurfaces(root) {
     // A :has() scope boundary on every chat message makes even a timestamp
     // text update invalidate its entire card. Mark only actual quest messages.
-    visitSpellGlowElements(root, scanSelector, element => {
+    visitSpellGlowElements(root, combinedSelector, element => {
       if (element.classList.contains("simple-quest-message")) {
         element.closest(".chat-message")?.classList.add("spell-glow-quest-message");
-      } else if (!bookSelector || element.matches(surfaceSelector)) {
+      } else if (element.matches(surfaceSelector)) {
         markSurface(element);
-      } else {
+      } else if (bookSelector && element.matches(bookSelector)) {
         // Keep the enclosing card, message header, and unrelated controls styled.
         if (element.parentElement?.closest(".editor-content, .chat-message, .journal-page-content, .dialog-content, "
           + ".adventure-overview, .sheet.actor, .sheet.item") && !element.closest("[contenteditable], .ProseMirror")) {
           element.classList.add(UNSTYLED_SHEET_CLASS);
         }
+      }
+      for (const watcher of watchers) {
+        if (element.matches(watcher.selector)) watcher.add(element);
       }
     });
   }
@@ -476,15 +490,21 @@ const SpellGlowStyles = (() => {
     root.classList.toggle("spell-glow-any-enabled", Object.values(active).some(Boolean));
     applyFontPreference(game.settings.get(UI_BUTTONS_SPELL_GLOW_MODULE_ID, customFontSetting));
     indexBookStyles();
+    combinedSelector = scanSelector;
     markSurfaces(document.body);
     // Classify newly opened windows before their controls or refraction effects are initialized.
     new MutationObserver(records => {
+      let removed = false;
       for (const { addedNodes, removedNodes, target } of records) {
-        for (const node of addedNodes) markSurfaces(node);
+        for (const node of addedNodes) {
+          if (node instanceof Element && node.isConnected) markSurfaces(node);
+        }
         if (!removedNodes.length) continue;
+        if (!removed) removed = Array.from(removedNodes).some(node => node instanceof Element);
         const quest = target.closest?.(".spell-glow-quest-message");
         if (quest && !quest.querySelector(".simple-quest-message")) quest.classList.remove("spell-glow-quest-message");
       }
+      if (removed) for (const watcher of watchers) watcher.prune();
     }).observe(document.body, { childList: true, subtree: true });
   });
 
@@ -512,5 +532,5 @@ const SpellGlowStyles = (() => {
     watchChatLog(ui.chat);
   });
 
-  return Object.freeze({ enabled: feature => active[feature] === true, isStyled, sheetClasses });
+  return Object.freeze({ enabled: feature => active[feature] === true, isStyled, sheetClasses, watchElements });
 })();
