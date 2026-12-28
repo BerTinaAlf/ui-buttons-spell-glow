@@ -2260,38 +2260,6 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
   opacity: 0.62;
 }
 
-.dnd5e2.sheet.actor.character .window-content::after,
-.window-app.dnd5e2.sheet.actor.character .window-content::after {
-  position: absolute;
-  content: "";
-  pointer-events: none;
-  background:
-    radial-gradient(circle at 11% 18%, rgba(238, 246, 255, 0.42) 0 1px, transparent 2px),
-    radial-gradient(circle at 27% 72%, rgba(98, 214, 255, 0.32) 0 1px, transparent 2px),
-    radial-gradient(circle at 43% 34%, rgba(177, 96, 255, 0.26) 0 1px, transparent 2px),
-    radial-gradient(circle at 61% 82%, rgba(238, 246, 255, 0.34) 0 1px, transparent 2px),
-    radial-gradient(circle at 76% 26%, rgba(98, 214, 255, 0.28) 0 1px, transparent 2px),
-    radial-gradient(circle at 91% 64%, rgba(255, 222, 134, 0.26) 0 1px, transparent 2px);
-  filter: drop-shadow(0 0 4px rgba(98, 214, 255, 0.28));
-  animation: spell-sheet-stars 9s ease-in-out infinite alternate;
-}
-
-@keyframes spell-sheet-stars {
-  0% {
-    opacity: 0.22;
-    transform: translate3d(0, 0, 0);
-  }
-
-  55% {
-    opacity: 0.42;
-  }
-
-  100% {
-    opacity: 0.3;
-    transform: translate3d(2px, -3px, 0);
-  }
-}
-
 .dnd5e2.sheet.actor.character .sheet-body .sidebar > .card,
 .window-app.dnd5e2.sheet.actor.character .sheet-body .sidebar > .card,
 .dnd5e2.sheet.actor.character .sheet-body .sidebar .card .portrait,
@@ -2358,12 +2326,6 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
   box-shadow: none !important;
 }
 
-.dnd5e2.sheet.actor.character .window-content::after,
-.window-app.dnd5e2.sheet.actor.character .window-content::after {
-  inset: 0;
-  -webkit-mask-image: none;
-}
-
 .dnd5e2.sheet.actor.character,
 .window-app.dnd5e2.sheet.actor.character {
   --dnd5e-character-background-content: "";
@@ -2413,13 +2375,6 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
     linear-gradient(180deg, rgba(78, 88, 112, 0.34), rgba(42, 47, 70, 0.38) 5rem, rgba(30, 32, 52, 0.4)) !important;
   mask-image: linear-gradient(to bottom, transparent 0, rgba(0, 0, 0, 0.36) 10px, black 34px);
   -webkit-mask-image: linear-gradient(to bottom, transparent 0, rgba(0, 0, 0, 0.36) 10px, black 34px);
-}
-
-.dnd5e2.sheet.actor.character .window-content::after,
-.window-app.dnd5e2.sheet.actor.character .window-content::after {
-  opacity: 0.14;
-  mask-image: linear-gradient(to bottom, transparent, black 8rem);
-  -webkit-mask-image: linear-gradient(to bottom, transparent, black 8rem);
 }
 
 .dnd5e2.sheet.actor.character :is(.level-badge, .ac-badge),
@@ -6437,7 +6392,6 @@ dialog.application.menu-dialog.prosemirror:has(color-picker) :is(button, .button
   .meter:is(.hit-points, .hit-dice) .label
 )::before,
 .dnd5e2.sheet.actor.character:is(.spell-glow-window-dragging, .spell-glow-item-dragging, .spell-glow-behind-window) :is(
-  .window-content,
   .meter.hit-points .progress,
   .meter.hit-dice.progress,
   .meter:is(.hit-points, .hit-dice) .label
