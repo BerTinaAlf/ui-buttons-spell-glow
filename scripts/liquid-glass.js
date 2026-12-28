@@ -1145,17 +1145,29 @@
         const { element } = record;
         if (!state.active || !position || !element?.isConnected) return original.call(this, position);
 
-        const current = this.position ?? {};
-        const scale = Number(position.scale ?? current.scale) || 1;
-        const width = Number(position.width ?? current.width) || element.offsetWidth;
-        const height = Number(position.height ?? current.height) || element.offsetHeight;
         const left = Number(position.left);
         const top = Number(position.top);
-        if (![width, height, left, top].every(Number.isFinite)) return original.call(this, position);
+        if (!Number.isFinite(left) || !Number.isFinite(top)) return original.call(this, position);
+        if (!state.lastPosition && left === state.baseLeft && top === state.baseTop) return position;
 
-        const viewport = element.ownerDocument.documentElement;
-        const boundedLeft = Math.clamp(left, 0, Math.max(viewport.clientWidth - width * scale, 0));
-        const boundedTop = Math.clamp(top, 0, Math.max(viewport.clientHeight - height * scale, 0));
+        // Match dnd5e's tab overhang at the viewport edge. Read layout once per drag.
+        if (!state.bounds) {
+          const viewport = element.ownerDocument.documentElement;
+          const scale = Number(position.scale ?? this.position.scale) || 1;
+          const width = Number(position.width ?? this.position.width) || element.offsetWidth;
+          const height = Number(position.height ?? this.position.height) || element.offsetHeight;
+          const minLeft = (element.querySelector("nav.tabs.tabs-left")?.offsetWidth ?? 0) * scale;
+          const right = (element.querySelector("nav.tabs.tabs-right")?.offsetWidth ?? 0) * scale;
+          state.bounds = {
+            minLeft,
+            maxLeft: Math.max(viewport.clientWidth - width * scale - right, minLeft),
+            maxTop: Math.max(viewport.clientHeight - height * scale, 0)
+          };
+        }
+        const { minLeft, maxLeft, maxTop } = state.bounds;
+        const boundedLeft = Math.clamp(left, minLeft, maxLeft);
+        const boundedTop = Math.clamp(top, 0, maxTop);
+        if (state.lastPosition?.left === boundedLeft && state.lastPosition.top === boundedTop) return state.lastPosition;
         state.lastPosition = { ...position, left: boundedLeft, top: boundedTop };
         element.style.translate = `${boundedLeft - state.baseLeft}px ${boundedTop - state.baseTop}px`;
         return state.lastPosition;
@@ -1168,11 +1180,12 @@
       const { app, element, original, state } = record;
       if (!state.active) return;
       state.active = false;
+      state.bounds = undefined;
+      if (active === record) active = undefined;
       element.classList.remove("spell-glow-window-dragging");
       element.style.translate = state.previousTranslate;
       if (state.lastPosition && element.isConnected && app.element === element) original.call(app, state.lastPosition);
       state.lastPosition = undefined;
-      if (active === record) active = undefined;
     }
 
     function unbindFrame(record) {
@@ -1187,7 +1200,8 @@
       const header = event.target.closest(".spell-glow-character-sheet > .window-header");
       const element = header?.parentElement;
       const record = element && elements.get(element);
-      if (!record || event.target.closest(".header-control, button, a, input, select, textarea, [data-action], slide-toggle")) return;
+      if (!record || !SpellGlowStyles.isStyled(element)
+          || event.target.closest(".header-control, button, a, input, select, textarea, [data-action], slide-toggle")) return;
 
       if (active) finish(active);
       const current = record.app.position ?? {};
@@ -1210,6 +1224,9 @@
     window.addEventListener("pointerup", release, true);
     window.addEventListener("pointercancel", release, true);
     window.addEventListener("blur", release);
+    window.addEventListener("resize", () => {
+      if (active) active.state.bounds = undefined;
+    });
     Hooks.on("renderApplicationV2", install);
     Hooks.on("closeApplicationV2", app => unbindFrame(records.get(app)));
     for (const app of foundry.applications.instances?.values() ?? []) install(app);

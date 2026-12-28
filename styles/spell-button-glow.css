@@ -2820,13 +2820,13 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
   font-family: "Font Awesome 6 Brands", "Font Awesome 5 Brands" !important;
 }
 
-/* Player-authored biography/description text keeps the native dnd5e face. */
-:where(:scope.spell-glow-custom-font) :is(.dnd5e2.sheet.actor, .window-app.dnd5e2.sheet.actor, .application.dnd5e2.sheet.actor) :is(
-  .tab[data-tab="biography"],
-  .tab.biography,
-  .tab[data-tab="description"],
-  .tab.description
-) :is(
+/* Keep editor descendant checks out of inventory and spell lists.
+   :scope.tab retains the specificity of the original tab selectors. */
+@scope (:scope.spell-glow-custom-font .dnd5e2.sheet.actor .tab:is(
+  [data-tab="biography"], .biography, [data-tab="description"], .description
+)) {
+
+:is(.dnd5e2.sheet.actor, .window-app.dnd5e2.sheet.actor, .application.dnd5e2.sheet.actor) :scope.tab :is(
   input,
   select,
   textarea,
@@ -2845,12 +2845,7 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
   font-family: Roboto, sans-serif !important;
 }
 
-:where(:scope.spell-glow-custom-font) :is(.dnd5e2.sheet.actor, .window-app.dnd5e2.sheet.actor, .application.dnd5e2.sheet.actor) :is(
-  .tab[data-tab="biography"],
-  .tab.biography,
-  .tab[data-tab="description"],
-  .tab.description
-) :is(
+:is(.dnd5e2.sheet.actor, .window-app.dnd5e2.sheet.actor, .application.dnd5e2.sheet.actor) :scope.tab :is(
   input,
   select,
   textarea,
@@ -2863,6 +2858,8 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
   .editor-content
 ):not(.fa):not(.fas):not(.far):not(.fab):not(.fa-solid):not(.fa-regular):not(.fa-brands):not(.fa-fw):not([class^="fa-"]):not([class*=" fa-"]) {
   font-size: 0.82rem !important;
+}
+
 }
 
 :where(:scope.spell-glow-custom-font) :is(.dnd5e2.sheet.actor, .window-app.dnd5e2.sheet.actor, .application.dnd5e2.sheet.actor) :is(
@@ -3890,7 +3887,10 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
   font-family: var(--spell-sheet-font) !important;
 }
 
-:where(:scope.spell-glow-custom-font) .dnd5e2.sheet.item :is(
+/* Only item sheets need these whole-subtree font and icon checks. */
+@scope (:scope.spell-glow-custom-font .dnd5e2.sheet.item) {
+
+:where(:scope).dnd5e2.sheet.item :is(
   .window-title,
   .window-subtitle,
   .source-book,
@@ -3906,7 +3906,7 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
   textarea,
   option
 ):not(.fa):not(.fas):not(.far):not(.fab):not(.fa-solid):not(.fa-regular):not(.fa-brands):not(.fa-fw):not([class^="fa-"]):not([class*=" fa-"]),
-:where(:scope.spell-glow-custom-font) :is(.window-app, .application).dnd5e2.sheet.item :is(
+:where(:scope):is(.window-app, .application).dnd5e2.sheet.item :is(
   .window-title,
   .window-subtitle,
   .source-book,
@@ -3926,7 +3926,7 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
   letter-spacing: 0 !important;
 }
 
-:where(:scope.spell-glow-custom-font) :is(.dnd5e2.sheet.item, .window-app.dnd5e2.sheet.item, .application.dnd5e2.sheet.item) :is(
+:where(:scope):is(.dnd5e2.sheet.item, .window-app.dnd5e2.sheet.item, .application.dnd5e2.sheet.item) :is(
   .tab.details,
   .tab.description,
   .item-descriptions,
@@ -3947,6 +3947,8 @@ button:not(:is(#ib-hud-layer button, #ib-action-root button, #ib-sub-menu-contai
   .editor-content *
 ):not(.fa):not(.fas):not(.far):not(.fab):not(.fa-solid):not(.fa-regular):not(.fa-brands):not(.fa-fw):not([class^="fa-"]):not([class*=" fa-"]) {
   font-family: Roboto, sans-serif !important;
+}
+
 }
 
 :where(:scope.spell-glow-custom-font) :is(.dnd5e2.sheet.item, .window-app.dnd5e2.sheet.item, .application.dnd5e2.sheet.item) :is(
@@ -6411,6 +6413,11 @@ dialog.application.menu-dialog.prosemirror:has(color-picker) :is(button, .button
 /* Promote the complex character sheet to a compositor layer while it moves. */
 :is(.app, .application, .window-app, .dialog, .sheet, .sidebar-popout).spell-glow-window-dragging {
   will-change: transform, translate;
+}
+
+/* Composite the sheet contents separately from the refracting frame during drag. */
+.spell-glow-character-sheet.spell-glow-window-dragging > .window-content {
+  will-change: transform;
 }
 
 /* Keep the outer glass frame live while avoiding nested backdrop samples during movement. */

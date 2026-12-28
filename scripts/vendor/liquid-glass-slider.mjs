@@ -591,12 +591,14 @@ async function createRuntime() {
     const l = v.light;
     const u = v.u.light;
     if (!LIGHT.on && l.glow.x === 0 && u[3] === 0) return { changed: false, moving: false };
-    if (LIGHT.on && v.lensHx > 0 && beam.id !== -1 && !l.press) {
+    // A captured window drag cannot press a slider. Check the event target
+    // before asking layout for the lens bounds; cursor lighting still runs.
+    const host = beam.id === -1 ? null : v.canvas.parentElement;
+    if (LIGHT.on && host && v.lensHx > 0 && !l.press && beam.over instanceof Node && host.contains(beam.over)) {
       const rect = v.canvas.getBoundingClientRect();
       const cx = rect.left + v.lensX * spec.unit;
       const cy = rect.top + v.lensY * spec.unit;
-      const host = v.canvas.parentElement;
-      const over = Math.abs(beam.x - cx) <= v.lensHx * spec.unit && Math.abs(beam.y - cy) <= v.lensHy * spec.unit && !!host && beam.over instanceof Node && host.contains(beam.over) && !host.matches(':disabled, [data-disabled], [aria-disabled="true"]');
+      const over = Math.abs(beam.x - cx) <= v.lensHx * spec.unit && Math.abs(beam.y - cy) <= v.lensHy * spec.unit && !host.matches(':disabled, [data-disabled], [aria-disabled="true"]');
       if (over) {
         l.press = true;
         l.x = beam.x - cx;
@@ -604,6 +606,10 @@ async function createRuntime() {
       }
     }
     const held = l.press || l.key;
+    // Skip spring and color calculations only after the press has fully faded.
+    if (!held && l.glow.x === 0 && l.glow.v === 0 && u[0] === 0 && u[1] === 0 && u[2] === 1 && u[3] === 0) {
+      return { changed: false, moving: false };
+    }
     const target = LIGHT.on && held ? LIGHT.press : 0;
     let moving = false;
     if (still) {
